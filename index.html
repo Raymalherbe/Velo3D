@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122f34">
 <meta name="description" content="Home trainer 3D personnalisable avec cycliste articulé, posture danseuse, caméra tactile et décor OpenStreetMap.">
-<title>Vélo 3D v207 — compteur lisible, vue cintre au plus près et cocottes tactiles</title>
+<title>Vélo 3D v208 — accueil en onglets, capteurs au départ et décor qui continue de charger</title>
 <style>
 :root{--fg:#f0f6f7;--muted:#a9bec3;--card:rgba(14,31,34,.90);--bd:rgba(206,229,229,.18);--ac:#79dfc5;--acfg:#102d29;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
@@ -445,6 +445,82 @@ body.barFolded #cockpitShifters{bottom:calc(9vh + env(safe-area-inset-bottom,0px
 @media(max-width:390px){.cassetteDiagram{width:102px;height:102px}.cassetteScale{gap:2px}.cassetteScale>button{flex-basis:29px!important;width:29px;min-width:29px!important;height:34px;min-height:34px}#gearControls{gap:4px}}
 @media(orientation:landscape) and (max-height:620px){.cassetteDiagram{width:88px;height:88px}.cassetteScale{gap:2px}.cassetteScale>button{flex-basis:25px!important;width:25px;min-width:25px!important;height:28px;min-height:28px;font-size:17px}#gearControls{gap:4px}#bar #gearControls .cassetteHeader{font-size:7px}#cockpitShifters{justify-content:space-between;gap:4px;padding:0 clamp(30px,21vw,320px)}#cockpitShifters button{width:50px;min-width:50px;height:50px;min-height:50px}body.barFolded #cockpitShifters{bottom:calc(9vh + env(safe-area-inset-bottom,0px))}}
 
+
+/* ---------- v208 : accueil en onglets (variante A) ---------- */
+.homeCard{max-width:960px}
+.homeHero{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,330px);gap:18px;align-items:center}
+.homeHero h1{margin-bottom:6px}
+.homeHero p{margin-bottom:0}
+.homeHero #previewDock{position:static;top:auto;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.homeHero #previewCanvas{height:clamp(118px,20vh,186px);border-radius:14px;margin:0}
+.homeHero #previewHint{font-size:10px;opacity:.85;margin-top:4px}
+.homeTabs{display:flex;gap:6px;margin:16px 0 14px;padding:5px;border:1px solid var(--bd);border-radius:14px;background:rgba(0,0,0,.18);overflow-x:auto;scrollbar-width:none}
+.homeTabs::-webkit-scrollbar{display:none}
+.homeTab{flex:1 0 auto;min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:700 13px/1.2 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+.homeTab.on{background:var(--ac);color:var(--acfg)}
+.homeTab:not(.on):hover{color:var(--fg);background:rgba(255,255,255,.06)}
+.homePane.hide{display:none!important}
+.homeBlock{margin:0 0 14px;padding:12px;border:1px solid var(--bd);border-radius:14px;background:rgba(255,255,255,.035)}
+#homePaneRider .homeBlock{padding:10px 12px}
+#homePaneRider .tabRow{margin-top:0}
+.subTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.subTab{min-height:46px;border:1px solid rgba(206,229,229,.22);border-radius:11px;background:rgba(0,0,0,.16);color:var(--fg);font:700 13px system-ui,sans-serif;cursor:pointer}
+.subTab.on{background:rgba(121,223,197,.16);border-color:var(--ac);color:#d8fff5}
+.subPane.hide{display:none!important}
+#go{min-height:54px;font-size:16px;font-weight:700}
+#homePaneSettings .homeBlock{margin-bottom:0}
+@media(max-width:820px){.homeHero{grid-template-columns:1fr;gap:10px}.homeHero #previewCanvas{height:clamp(130px,22vh,200px)}}
+@media(min-width:900px) and (min-height:621px){
+ .homeHero #previewCanvas{height:152px}
+ .homeHero #previewHint{font-size:9.5px}
+ .homeTabs{margin:10px 0 10px}
+ #subPaneFree>div:first-child{font-size:11.5px!important;line-height:1.4}
+ #home .destRow{margin-bottom:4px!important}
+ #freeMap{height:168px!important}
+ #enlargeMap{font-size:11px!important;min-height:30px;margin-bottom:2px!important}
+ #pb{margin:10px 0 6px}
+ #hs{min-height:22px;margin-bottom:8px}
+}
+@media(max-width:700px){
+ .homeCard{max-width:560px;padding:18px}.homeIntro p{font-size:12.5px}
+ .homeTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;overflow:visible}
+ .homeTab{min-height:40px;padding:4px 8px;font-size:12px}
+ #freeMap{height:190px!important}
+}
+@media(orientation:landscape) and (max-height:620px){
+ .homeCard{max-width:1000px;padding:10px 14px}
+ .homeHero{grid-template-columns:minmax(0,1fr) 236px;gap:12px}
+ .homeHero #previewCanvas{height:clamp(84px,17vh,118px)}
+ .homeHero #previewHint{display:none}
+ .homeTabs{margin:8px 0;padding:3px;border-radius:10px}.homeTab{min-height:34px;font-size:11px;padding:3px 10px}
+ .subTabs{margin-bottom:8px}.subTab{min-height:34px;font-size:11px}
+ .homeBlock{margin-bottom:8px;padding:8px 10px}
+ #go{min-height:42px;font-size:13px}
+ #subPaneFree>div:first-child{font-size:11px!important;line-height:1.35}
+ #freeMap{height:180px!important}
+ #enlargeMap{font-size:10px!important}
+ #home .destRow{margin-bottom:4px!important}
+}
+/* v208 : les vitesses se changent uniquement en touchant les cocottes 3D du guidon */
+#gearControls,#gearDock,#cockpitShifters{display:none!important}
+/* v208 : fenêtre des capteurs avant de démarrer */
+#sensorDialog{position:fixed;inset:0;z-index:19;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(6,20,24,.78);backdrop-filter:blur(8px)}
+#sensorDialog.hide{display:none!important}
+.sensorCard{width:100%;max-width:430px;padding:20px;border:1px solid var(--bd);border-radius:20px;background:rgba(16,37,41,.98);box-shadow:0 30px 90px #0008}
+.sensorCard h2{margin:0 0 6px;font-size:21px}
+.sensorCard p{margin:0 0 12px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.sensorList{display:grid;gap:8px;margin-bottom:12px}
+.sensorRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid rgba(206,229,229,.14);border-radius:12px;background:rgba(0,0,0,.14)}
+.sensorIco{font-size:20px;line-height:1}
+.sensorTxt b{display:block;font-size:13px}
+.sensorTxt small{display:block;font-size:10.5px;line-height:1.3;color:var(--muted)}
+.sensorRow button{min-height:38px;padding:5px 12px;font-size:12px}
+.sensorRow button.on{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+#sensorState{font-size:11.5px;color:var(--muted);margin-bottom:12px}
+.sensorActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sensorActions button{min-height:46px;font-size:12.5px;font-weight:700}
+@media(max-width:420px){.sensorActions{grid-template-columns:1fr}.sensorCard{padding:16px}}
+@media(orientation:landscape) and (max-height:620px){.sensorCard{max-width:520px;padding:12px 16px}.sensorCard h2{font-size:17px}.sensorCard p{margin-bottom:8px;font-size:11px}.sensorList{gap:5px}.sensorRow{padding:5px 8px}.sensorRow button{min-height:32px}.sensorActions button{min-height:38px}}
 </style>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate.js"></script></head>
 <body>
@@ -502,13 +578,50 @@ body.barFolded #cockpitShifters{bottom:calc(9vh + env(safe-area-inset-bottom,0px
 <div id="cockpitShifters" class="hide" role="group" aria-label="Commandes des cocottes en vue cintre"><button id="cocotteLeft" type="button" aria-label="Cocotte gauche : pignon plus petit, plus dur"><span>−</span><small>Pignon</small></button><button id="cocottePlateau" type="button" aria-label="Changer de plateau, actuellement 48 dents" title="Passer au plateau 35 dents"><span id="cocottePlateauValue">48</span><small>Plateau</small></button><button id="cocotteRight" type="button" aria-label="Cocotte droite : pignon plus grand, plus facile"><span>+</span><small>Pignon</small></button></div><input id="fi" type="file" accept=".gpx,.xml,application/gpx+xml,text/xml,application/xml" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0">
 <div id="home">
   <div class="homeCard">
-    <div class="eyebrow" id="appEyebrow">Home trainer · OpenStreetMap · v207</div>
-    <h1>Vélo 3D<span style="color:var(--ac)">.</span></h1>
-    <p>Votre trace, la route et le paysage.<br>Chargez un GPX pour préparer le décor réel autour du parcours.</p>
-    <details id="customize" class="customize">
-      <summary>Personnalisation cycliste et matériel</summary>
+    <div class="homeHero">
+      <div class="homeIntro">
+        <div class="eyebrow" id="appEyebrow">Home trainer · OpenStreetMap · v208</div>
+        <h1>Vélo 3D<span style="color:var(--ac)">.</span></h1>
+        <p>Votre trace, la route et le paysage.<br>Choisis un parcours libre ou une trace GPX, puis lance la séance.</p>
+      </div>
       <div id="previewDock"><canvas id="previewCanvas" width="460" height="220" aria-label="Aperçu 3D du vélo et du cycliste" style="touch-action:none;cursor:grab"></canvas><small id="previewHint">👆 Aperçu toujours visible pendant le défilement · glisse pour tourner, pince ou molette pour zoomer.</small></div>
-      <div class="tabRow"><button id="tabBike" type="button" class="tabBtn on">Matériel</button><button id="tabRider" type="button" class="tabBtn">Cycliste</button><button id="tabOutfit" type="button" class="tabBtn">Tenue</button></div>
+    </div>
+    <div class="homeTabs" role="tablist" aria-label="Sections de l’accueil">
+      <button id="homeTabStart" class="homeTab on" type="button" role="tab" aria-selected="true" aria-controls="homePaneStart">Démarrer</button>
+      <button id="homeTabTrain" class="homeTab" type="button" role="tab" aria-selected="false" aria-controls="homePaneTrain">Entraînement</button>
+      <button id="homeTabRider" class="homeTab" type="button" role="tab" aria-selected="false" aria-controls="homePaneRider">Cycliste</button>
+      <button id="homeTabSettings" class="homeTab" type="button" role="tab" aria-selected="false" aria-controls="homePaneSettings">Réglages</button>
+    </div>
+    <section id="homePaneStart" class="homePane" role="tabpanel" aria-labelledby="homeTabStart">
+      <div class="subTabs" role="tablist" aria-label="Type de parcours">
+        <button id="subTabFree" class="subTab on" type="button" role="tab" aria-selected="true" aria-controls="subPaneFree">🚴 Rouler libre</button>
+        <button id="subTabGpx" class="subTab" type="button" role="tab" aria-selected="false" aria-controls="subPaneGpx">🗺️ Trace GPX</button>
+      </div>
+      <div id="subPaneFree" class="subPane" role="tabpanel" aria-labelledby="subTabFree">
+        <div id="freeRide" class="homeBlock"><div style="font-size:12px;color:var(--muted);margin:6px 0">Clique sur la carte pour choisir où commencer, ou tape une adresse. L’app prépare les routes et le décor OSM dans le cercle. La flèche sur la carte indique le sens de départ : touche-la, ou choisis entre les deux boutons « Partir vers… » qui apparaissent sous la carte.</div>
+<div class="destRow" style="margin-bottom:6px"><input id="freeAddr" type="text" inputmode="search" placeholder="Adresse de départ (ex. mairie de Caen)"><button id="freeAddrGo" type="button">Aller</button></div>
+<div id="freeMap" style="width:100%;height:220px;border-radius:12px;border:1px solid var(--bd);margin-bottom:8px"></div><div id="startSense" class="hide" role="group" aria-label="Sens de départ"><button id="senseForward" type="button">↑ Partir dans ce sens</button><button id="senseReverse" type="button">↓ Partir dans l’autre sens</button></div><div id="startDirections" class="hide" aria-hidden="true"></div><button id="enlargeMap" type="button" style="font-size:12px">Agrandir la carte</button>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label style="font-size:12px">Rayon : <select id="freeRadius" style="font-size:14px;padding:4px;border-radius:8px"><option value="2000" selected>2 km — recommandé</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select></label><button id="startFreeRide" type="button">🚴 Rouler ici</button><button id="locateMe" type="button">📍 Ma position</button><span id="freeInfo" style="font-size:12px;color:var(--muted)">Secteur : Morville, Manche</span></div></div>
+      </div>
+      <div id="subPaneGpx" class="subPane hide" role="tabpanel" aria-labelledby="subTabGpx">
+        <div class="row"><button id="gp">Choisir un GPX</button><button id="pg">Coller un GPX</button></div>
+    <label style="display:block;font-size:12px;color:var(--muted);margin-top:5px"><input id="gpxRegrade" type="checkbox"> Recalculer l’altitude du GPX (IGN en France)</label>
+    <button id="dm" class="wide">Essayer la démonstration</button>
+      </div>
+      <div id="pb" role="progressbar" aria-label="Chargement des routes et du décor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="pf"></i></div>
+    <div id="hs" role="status"></div><div style="font-size:11px;color:var(--muted)">Posture : <b id="posture">Assis</b> · Automatique selon l’effort ou choix manuel depuis la barre.</div>
+      <button id="go" class="wide primary" disabled>Lancer le parcours</button>
+    <button id="skipScenery" class="wide hide">Lancer sans attendre le décor</button>
+    </section>
+    <section id="homePaneTrain" class="homePane hide" role="tabpanel" aria-labelledby="homeTabTrain">
+      <div id="icuPanel" class="homeBlock"><div style="font-size:12px;color:var(--muted);margin:6px 0">Récupère un entraînement de ton calendrier intervals.icu (clé API : réglages intervals.icu → « Developer Settings »). L’app étant hébergée sur GitHub Pages sans serveur, l’appel API passe par un relais CORS public en cas de blocage navigateur : la clé transite alors par ce relais.</div>
+<div class="destRow" style="margin-bottom:6px"><input id="icuKey" type="password" autocomplete="off" placeholder="Clé API intervals.icu"><button id="icuCheck" type="button">Vérifier</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label style="font-size:12px;color:var(--muted)">Date : <input id="icuDate" type="date" style="font-size:14px;padding:4px;border-radius:8px"></label><button id="icuToday" type="button">📅 Voir l’entraînement</button><span id="icuInfo" style="font-size:12px;color:var(--muted)"></span></div>
+<div id="icuProposal" class="hide" style="margin-top:8px;padding:10px;border:1px solid var(--bd);border-radius:12px"><b id="icuWorkoutName"></b><div id="icuWorkoutMeta" style="font-size:12px;color:var(--muted);margin:4px 0 6px"></div><div id="icuSteps"></div><div class="row"><button id="icuAccept" class="primary" type="button">✅ Accepter</button><button id="icuRefuse" type="button">❌ Refuser</button><button id="icuDownload" type="button" title="Télécharger le fichier workout .zwo">⬇ .zwo</button></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input id="icuFile" type="file" accept=".zwo,.erg,.mrc,.txt" class="hide"><button id="icuImport" type="button">📥 Importer un entraînement (.zwo/.erg/.mrc)</button><button id="icuRemove" type="button" class="hide">🗑 Retirer l’entraînement</button><span style="font-size:12px;color:var(--muted)">fichier perso, sans clé API</span></div></div>
+    </section>
+    <section id="homePaneRider" class="homePane hide" role="tabpanel" aria-labelledby="homeTabRider">
+      <div id="customize" class="homeBlock"><div class="tabRow"><button id="tabBike" type="button" class="tabBtn on">Matériel</button><button id="tabRider" type="button" class="tabBtn">Cycliste</button><button id="tabOutfit" type="button" class="tabBtn">Tenue</button></div>
       <div id="gridBike" class="customGrid">
         <label class="choice">Modèle de vélo<select id="bikeModel"><option value="classic">Course classique</option><option value="modern">Aéro moderne</option></select></label>
         <label class="choice">Couleur du cadre<input id="frameColor" type="color" value="#163e4b"></label><label class="choice">Couleur des jantes<input id="rimColor" type="color" value="#5b6670"></label>
@@ -617,33 +730,28 @@ body.barFolded #cockpitShifters{bottom:calc(9vh + env(safe-area-inset-bottom,0px
       </div>
         <small style="font-size:11px;color:var(--muted)">Astuce : crée un avatar réaliste sur <b>Avaturn</b> ou <b>Avatar SDK / MetaPerson</b> (le 1er avatar est gratuit, visage réel via selfie), télécharge le .GLB, puis importe-le ici. Ready Player Me a fermé le 31 janvier 2026, c'est pour ça que le site est indisponible. Il remplacera le cycliste procédural, mais gardera le vélo, les couleurs et le pédalage.</small>
       </div>
-      <button id="resetStyle" class="resetStyle" type="button">Réinitialiser les couleurs</button>
-    </details>
-<details id="freeRide" class="customize"><summary>🗺️ Rouler libre — choisir un secteur</summary>
-<div style="font-size:12px;color:var(--muted);margin:6px 0">Clique sur la carte pour choisir où commencer, ou tape une adresse. L’app prépare les routes et le décor OSM dans le cercle. La flèche sur la carte indique le sens de départ : touche-la, ou choisis entre les deux boutons « Partir vers… » qui apparaissent sous la carte.</div>
-<div class="destRow" style="margin-bottom:6px"><input id="freeAddr" type="text" inputmode="search" placeholder="Adresse de départ (ex. mairie de Caen)"><button id="freeAddrGo" type="button">Aller</button></div>
-<div id="freeMap" style="width:100%;height:220px;border-radius:12px;border:1px solid var(--bd);margin-bottom:8px"></div><div id="startSense" class="hide" role="group" aria-label="Sens de départ"><button id="senseForward" type="button">↑ Partir dans ce sens</button><button id="senseReverse" type="button">↓ Partir dans l’autre sens</button></div><div id="startDirections" class="hide" aria-hidden="true"></div><button id="enlargeMap" type="button" style="font-size:12px">Agrandir la carte</button>
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label style="font-size:12px">Rayon : <select id="freeRadius" style="font-size:14px;padding:4px;border-radius:8px"><option value="2000" selected>2 km — recommandé</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select></label><button id="startFreeRide" type="button">🚴 Rouler ici</button><button id="locateMe" type="button">📍 Ma position</button><span id="freeInfo" style="font-size:12px;color:var(--muted)">Secteur : Morville, Manche</span></div>
-</details>
-<details id="icuPanel" class="customize"><summary>🕒 intervals.icu — entraînement du calendrier</summary>
-<div style="font-size:12px;color:var(--muted);margin:6px 0">Récupère un entraînement de ton calendrier intervals.icu (clé API : réglages intervals.icu → « Developer Settings »). L’app étant hébergée sur GitHub Pages sans serveur, l’appel API passe par un relais CORS public en cas de blocage navigateur : la clé transite alors par ce relais.</div>
-<div class="destRow" style="margin-bottom:6px"><input id="icuKey" type="password" autocomplete="off" placeholder="Clé API intervals.icu"><button id="icuCheck" type="button">Vérifier</button></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label style="font-size:12px;color:var(--muted)">Date : <input id="icuDate" type="date" style="font-size:14px;padding:4px;border-radius:8px"></label><button id="icuToday" type="button">📅 Voir l’entraînement</button><span id="icuInfo" style="font-size:12px;color:var(--muted)"></span></div>
-<div id="icuProposal" class="hide" style="margin-top:8px;padding:10px;border:1px solid var(--bd);border-radius:12px"><b id="icuWorkoutName"></b><div id="icuWorkoutMeta" style="font-size:12px;color:var(--muted);margin:4px 0 6px"></div><div id="icuSteps"></div><div class="row"><button id="icuAccept" class="primary" type="button">✅ Accepter</button><button id="icuRefuse" type="button">❌ Refuser</button><button id="icuDownload" type="button" title="Télécharger le fichier workout .zwo">⬇ .zwo</button></div></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px"><input id="icuFile" type="file" accept=".zwo,.erg,.mrc,.txt" class="hide"><button id="icuImport" type="button">📥 Importer un entraînement (.zwo/.erg/.mrc)</button><button id="icuRemove" type="button" class="hide">🗑 Retirer l’entraînement</button><span style="font-size:12px;color:var(--muted)">fichier perso, sans clé API</span></div>
-</details>
-    <div class="row"><button id="gp">Choisir un GPX</button><button id="pg">Coller un GPX</button></div>
-    <label style="display:block;font-size:12px;color:var(--muted);margin-top:5px"><input id="gpxRegrade" type="checkbox"> Recalculer l’altitude du GPX (IGN en France)</label>
-    <button id="dm" class="wide">Essayer la démonstration</button>
-    <div id="pb" role="progressbar" aria-label="Chargement des routes et du décor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="pf"></i></div>
-    <div id="hs" role="status"></div><div style="font-size:11px;color:var(--muted)">Posture : <b id="posture">Assis</b> · Automatique selon l’effort ou choix manuel depuis la barre.</div>
-    <div class="row" style="margin-top:8px"><button id="dayNightBtn" type="button" title="Cycle jour/nuit : automatique, jour fixe ou nuit fixe">🌗 Jour/nuit : auto</button><span id="weatherChip" style="flex:1;min-width:0;font-size:12px;color:var(--muted);align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🌡️ Météo : chargement…</span></div>
+      <button id="resetStyle" class="resetStyle" type="button">Réinitialiser les couleurs</button></div>
+    </section>
+    <section id="homePaneSettings" class="homePane hide" role="tabpanel" aria-labelledby="homeTabSettings">
+      <div class="homeBlock"><div class="row" style="margin-top:8px"><button id="dayNightBtn" type="button" title="Cycle jour/nuit : automatique, jour fixe ou nuit fixe">🌗 Jour/nuit : auto</button><span id="weatherChip" style="flex:1;min-width:0;font-size:12px;color:var(--muted);align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🌡️ Météo : chargement…</span></div>
     <div class="row" style="margin-top:6px"><label style="font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap">🛰️ Sol : <select id="groundStyle" style="font-size:13px;padding:4px;border-radius:8px"><option value="osm" selected>Carte OSM (couleurs)</option><option value="satellite">Photos satellite (Esri)</option></select><span style="font-size:11px">le mode satellite télécharge des tuiles en ligne</span></label></div>
-    <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:6px;color:var(--muted)"><input id="liveWeather" type="checkbox" style="min-height:22px;min-width:22px;accent-color:var(--ac)"> Météo réelle en roulant (relevée toutes les 10 min à ta position GPS)</label>
-    <button id="go" class="wide primary" disabled>Lancer le parcours</button>
-    <button id="skipScenery" class="wide hide">Lancer sans attendre le décor</button>
-    <details><summary>Caméra, données et connexion</summary><p>Glissez un doigt sur la scène pour regarder autour de vous. Pincez à deux doigts pour zoomer (le pincement repasse en vue suivi). L’icône 📷 en haut change de vue à chaque appui : suivi, paysage, profil, puis cintre — en vue cintre vous êtes à la place du cycliste, comme sur le vélo.</p><p>Rouler libre télécharge dans le rayon choisi les routes et objets OSM utilisés par le décor. Le secteur est préparé dans les deux sens disponibles ; le sens de départ se choisit sous la carte (deux boutons) ou en touchant la flèche, puis appuie sur Lancer. Les villes affichées sous les flèches sont des indications tirées des noms OSM proches, pas une garantie d’itinéraire jusqu’à la ville.</p><p>Le relief libre est estimé à partir du modèle tuiles d’altitude <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles (Terrarium)</a> pour les versants ; Open-Meteo reste utilisé pour le profil de la route. La précision dépend des données disponibles dans la région. Si le service est inaccessible, le parcours reste utilisable mais la pente peut être incomplète.</p><p>Les haies cartographiées sont complétées par des haies estimées sur les portions rurales sans bâtiments voisins. Routes annexes et ronds-points suivent les données OpenStreetMap ; leurs alentours peuvent être incomplets.</p><p>Hébergez ce fichier en HTTPS (GitHub Pages convient). Pour le trainer, le capteur de cadence et le cardio : Chrome Android ou navigateur compatible Web Bluetooth. Un capteur de cadence seul suffit à faire avancer l’avatar : la puissance est alors estimée à partir de la cadence, du braquet virtuel, de la pente, du poids total, du CdA et du CRR — ces trois derniers se règlent dans Personnalisation → Cycliste. La démonstration fonctionne sans capteur.</p></details>
+    <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin-top:6px;color:var(--muted)"><input id="liveWeather" type="checkbox" style="min-height:22px;min-width:22px;accent-color:var(--ac)"> Météo réelle en roulant (relevée toutes les 10 min à ta position GPS)</label></div>
+      <details><summary>Caméra, données et connexion</summary><p>Glissez un doigt sur la scène pour regarder autour de vous. Pincez à deux doigts pour zoomer (le pincement repasse en vue suivi). L’icône 📷 en haut change de vue à chaque appui : suivi, paysage, profil, puis cintre — en vue cintre vous êtes à la place du cycliste, comme sur le vélo.</p><p>Rouler libre télécharge dans le rayon choisi les routes et objets OSM utilisés par le décor. Le secteur est préparé dans les deux sens disponibles ; le sens de départ se choisit sous la carte (deux boutons) ou en touchant la flèche, puis appuie sur Lancer. Les villes affichées sous les flèches sont des indications tirées des noms OSM proches, pas une garantie d’itinéraire jusqu’à la ville.</p><p>Le relief libre est estimé à partir du modèle tuiles d’altitude <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles (Terrarium)</a> pour les versants ; Open-Meteo reste utilisé pour le profil de la route. La précision dépend des données disponibles dans la région. Si le service est inaccessible, le parcours reste utilisable mais la pente peut être incomplète.</p><p>Les haies cartographiées sont complétées par des haies estimées sur les portions rurales sans bâtiments voisins. Routes annexes et ronds-points suivent les données OpenStreetMap ; leurs alentours peuvent être incomplets.</p><p>Hébergez ce fichier en HTTPS (GitHub Pages convient). Pour le trainer, le capteur de cadence et le cardio : Chrome Android ou navigateur compatible Web Bluetooth. Un capteur de cadence seul suffit à faire avancer l’avatar : la puissance est alors estimée à partir de la cadence, du braquet virtuel, de la pente, du poids total, du CdA et du CRR — ces trois derniers se règlent dans Personnalisation → Cycliste. La démonstration fonctionne sans capteur.</p></details>
+    </section>
   </div>
+</div>
+<div id="sensorDialog" class="hide" role="dialog" aria-modal="true" aria-labelledby="sensorTitle">
+  <section class="sensorCard">
+    <h2 id="sensorTitle">Capteurs</h2>
+    <p>Connecte un capteur — ou lance la séance sans capteur, la barre de simulation restera alors disponible.</p>
+    <div class="sensorList">
+      <div class="sensorRow"><span class="sensorIco" aria-hidden="true">🏋️</span><span class="sensorTxt"><b>Home trainer</b><small>Résistance pilotée, puissance mesurée</small></span><button id="sensorTrainer" type="button">Connecter</button></div>
+      <div class="sensorRow"><span class="sensorIco" aria-hidden="true">🦵</span><span class="sensorTxt"><b>Capteur de cadence</b><small>Vitesse et puissance estimées à partir de la cadence</small></span><button id="sensorCadence" type="button">Connecter</button></div>
+      <div class="sensorRow"><span class="sensorIco" aria-hidden="true">❤️</span><span class="sensorTxt"><b>Cardio</b><small>Ceinture ou montre compatible Web Bluetooth</small></span><button id="sensorHeart" type="button">Connecter</button></div>
+    </div>
+    <p id="sensorState" aria-live="polite">Aucun capteur connecté · la barre de simulation reste disponible.</p>
+    <div class="sensorActions"><button id="sensorSkip" type="button">Lancer sans capteur</button><button id="sensorStart" class="primary" type="button">Lancer l’entraînement</button></div>
+  </section>
 </div>
 <div id="pp" class="hide"><label for="pt">Importer une trace GPX</label><textarea id="pt" spellcheck="false" placeholder="Collez ici le contenu complet du fichier GPX"></textarea><div id="pe" role="alert"></div><div class="row"><button id="pl" class="primary">Charger</button><button id="px">Annuler</button></div></div>
 <div id="freeStartDialog" class="hide" role="dialog" aria-modal="true" aria-labelledby="freeStartTitle"><section class="startCard"><h2 id="freeStartTitle">Dans quel sens partir ?</h2><p id="freeStartInfo">Le parcours et ses deux directions sont prêts.</p><div class="startCardActions"><button id="startForward" class="primary">Continuer dans ce sens</button><button id="startReverse">Partir dans l’autre sens</button></div></section></div>
@@ -4568,11 +4676,11 @@ async function freeReloadSectorAtCurrent(nav){
     const chosen=options.reduce((bestOption,item)=>{let score;if(nav.destination){const t=freeProject(nav.destination,center),f=freeProject(item.points[item.points.length-1],center);score=-Math.hypot(t.x-f.x,t.z-f.z);}else{const h=freeHeading(item.points,nextNav);score=h.x*heading.x+h.z*heading.z;}return !bestOption||score>bestOption.score?{item,score}:bestOption},null);
     if(!chosen)throw new Error('aucune route connectée n’a été trouvée pour continuer');
     const continued=freeExtendPathFromOption(chosen.item,nextNav);freeSeedElevation(continued,nextNav,s);await freeFetchElevations([continued],nextNav);nextNav.active=true;
-    if(freeNavigation!==nav||nav.path!==pathAtRequest||nav.prompt)return;
+    if(freeNavigation!==nav||nav.prompt)return; /* v208 : un tracé prolongé pendant la requête n'annule plus le rechargement */
     freeNavigation=nextNav;window._freeNavigation=nextNav;window._freeSectorCache=nextNav;window._freeGraph=nextNav.graph;window._freeCurrentWay=chosen.item.way;freeCenter=center;freeRadiusUsed=result.radius;proj={la:center.lat,lo:center.lon,kx:nextNav.kx,kz:nextNav.kz};
     if(window._freeCircle)window._freeCircle.setLatLng([center.lat,center.lon]).setRadius(result.radius);if(freeMarker)freeMarker.setLatLng([center.lat,center.lon]);
     freeBuildLeg(chosen.item.way,continued,nextNav,true,chosen.item.direction);toast('Nouveau secteur OSM chargé · poursuite du parcours.');
-  }catch(error){if(freeNavigation===nav&&nav.path===pathAtRequest)toast('Rechargement du secteur impossible : '+(error.message||error));}
+  }catch(error){if(freeNavigation===nav)toast('Rechargement du secteur impossible : '+(error.message||error));}
   finally{nav.reloading=false;}
 }
 function freeSelectStart(optionDirection){
@@ -4619,7 +4727,7 @@ function freeAdvanceNavigation(){
     if(chosen){nav.currentWay=chosen.way;nav.currentDir=chosen.direction;window._freeCurrentWay=chosen.way;}
     nav.prompt=null;nav.eventIndex++;
   }
-  if(!nav.prompt&&nav.radius-radial<=reloadThreshold&&!nav.reloading&&Date.now()-(nav.lastReloadAttempt||0)>30000)freeReloadSectorAtCurrent(nav);
+  if(!nav.prompt&&nav.radius-radial<=reloadThreshold&&!nav.reloading&&Date.now()-(nav.lastReloadAttempt||0)>12000)freeReloadSectorAtCurrent(nav);
   if(s>=route.len-.25){
     const endP=nav.path&&nav.path.at(-1);
     /* v202 : fin de tracé sur un carrefour (sortie de pont, fourche mal reliée) → on reprend la route */
@@ -4627,7 +4735,7 @@ function freeAdvanceNavigation(){
     if(endP&&!nav.junctions.has(freeNodeKey(endP))&&freeInsideRadius(endP,nav)&&freeReverseCurrent(nav))return;
     if(endP&&!nav.destination&&freeJoinNearestWay(nav))return; /* v203 : raccord sur la route la plus proche */
     if(nav.reloading)return;
-    if(Date.now()-(nav.lastReloadAttempt||0)>12000){freeReloadSectorAtCurrent(nav);return;}
+    if(Date.now()-(nav.lastReloadAttempt||0)>7000){freeReloadSectorAtCurrent(nav);return;}
     running=false;v=0;$('pause').textContent='Reprendre';if($('turnAround'))$('turnAround').disabled=false;
     toast('Fin du tracé OSM à cet endroit · utilise « Demi-tour » ou change de secteur pour continuer.');
   }
@@ -4984,7 +5092,7 @@ try{const saved=JSON.parse(localStorage.getItem('velo3d-camera')||'null');if(sav
 function saveCamera(){try{localStorage.setItem('velo3d-camera',JSON.stringify({distance:cameraState.distance,view:cameraState.view,yaw:cameraState.yaw,pitch:cameraState.pitch}))}catch(e){}}
 function syncCockpitShifters(){const el=$('cockpitShifters');if(!el)return;const active=cameraState.view==='cockpit'&&$('home').classList.contains('hide')&&$('stopDialog').classList.contains('hide')&&$('freeStartDialog').classList.contains('hide');el.classList.toggle('hide',!active)}
 function refreshCameraControls(){
-  if(cameraState.view==='cockpit')cameraState.distance=Math.max(CAM_ZMIN,Math.min(CAM_COCKPIT_BACK,cameraState.distance)); /* v205 : le zoom règle la place sur le vélo */
+  if(cameraState.view==='cockpit'&&cameraState.distance>CAM_COCKPIT_BACK)cameraState.view='follow'; /* v208 : un dézoom franc ramène en vue suivi */
   $('zoom').value=Math.round(1+(CAM_ZMAX-cameraState.distance)*11/(CAM_ZMAX-CAM_ZMIN));
   $('zoomValue').textContent=cameraState.view==='cockpit'
     ?'🚴 Vue cintre — pince pour avancer ou reculer sur le vélo ('+Math.round(100*Math.max(0,Math.min(1,(CAM_COCKPIT_BACK-cameraState.distance)/(CAM_COCKPIT_BACK-CAM_ZMIN))))+' % vers le cintre)'
@@ -5021,8 +5129,7 @@ $('c').addEventListener('pointermove',e=>{
     if(previousPinch>0&&gap>0){
       const next=cameraState.distance*previousPinch/gap;
       /* v205 : en vue cintre le pincement déplace la caméra sur le vélo au lieu de quitter la vue */
-      if(cameraState.view==='cockpit')setZoom(Math.max(CAM_ZMIN,Math.min(CAM_COCKPIT_BACK,next)));
-      else{cameraState.view='follow';setZoom(next);}
+      setZoom(next); /* v208 : le pincement peut sortir de la vue cintre et revenir en suivi */
     } /* v121 : zoom à deux doigts = retour en vue suivi */
     previousPinch=gap;
   }
@@ -5804,6 +5911,83 @@ function makeTownEntries(elements,targetWorld){
   return cityEntries;
 }
 
+function osmCorridorQuery(d0,d1){
+  const line=[];
+  for(let d=d0;d<=d1+99;d+=100){
+    const p=at(Math.min(d,d1));
+    line.push((proj.la-p[2]/proj.kz).toFixed(5),(proj.lo+p[0]/proj.kx).toFixed(5));
+  }
+  const corridor=line.join(',');
+  return `[out:json][timeout:25];(way["highway"](around:90,${corridor}););out body geom 12000;( /* v159 : routes d'abord avec leur propre quota */
+        way["building"](around:120,${corridor});
+        node["natural"="tree"](around:90,${corridor});
+        node["highway"="street_lamp"](around:70,${corridor});
+        way["natural"~"^(water|wood)$"](around:150,${corridor});
+        relation["natural"="water"](around:260,${corridor});relation["waterway"="riverbank"](around:260,${corridor}); /* v189 : grands plans d'eau en relation */
+        way["waterway"~"^(river|stream|canal|drain|ditch)$"](around:170,${corridor});
+        way["railway"="rail"](around:170,${corridor});
+        way["tunnel"="yes"]["highway"](around:170,${corridor});
+        way["landuse"="forest"](around:150,${corridor});
+        way[\"landuse\"~\"^(farmland|meadow|orchard|grass)$\"](around:150,${corridor});
+        way["barrier"="hedge"](around:90,${corridor});
+        way["landuse"="hedge"](around:90,${corridor});
+        way["natural"="hedge"](around:90,${corridor});
+        way["natural"="tree_row"](around:90,${corridor});
+        way["amenity"="place_of_worship"](around:300,${corridor});node["amenity"="place_of_worship"](around:300,${corridor});
+        way["historic"](around:300,${corridor});node["historic"](around:300,${corridor});
+        way["tourism"~"^(museum|artwork|attraction|viewpoint)$"](around:300,${corridor});node["tourism"~"^(museum|artwork|attraction|viewpoint)$"](around:300,${corridor});
+        way["leisure"="stadium"](around:300,${corridor});node["leisure"="stadium"](around:300,${corridor});relation["leisure"="stadium"](around:300,${corridor}); /* v161 */
+        way["man_made"="tower"](around:300,${corridor});node["man_made"="tower"](around:300,${corridor});
+        way["amenity"="parking"](around:120,${corridor});node["amenity"="parking"](around:120,${corridor});
+        way["power"~"^(line|minor_line|cable)$"](around:150,${corridor});node["power"~"^(tower|pole|portal)$"](around:120,${corridor});
+        way["building"="tower"](around:300,${corridor});
+        node["traffic_sign"](around:70,${corridor});
+        node["highway"~"^(traffic_signals|stop|give_way)$"](around:70,${corridor});
+        way["highway"~"^(traffic_signals|stop|give_way)$"](around:70,${corridor});
+        node["traffic_sign:forward"](around:70,${corridor});
+        node["traffic_sign:backward"](around:70,${corridor});
+        way["traffic_sign"](around:70,${corridor});
+        way["traffic_sign:forward"](around:70,${corridor});
+        way["traffic_sign:backward"](around:70,${corridor});
+        node["mountain_pass"](around:2600,${corridor});node["natural"="peak"](around:2600,${corridor}); /* v156 */
+        node["place"~"^(city|town|village|hamlet|suburb)$"]["name"](around:2000,${corridor});
+        way["landuse"="residential"](around:120,${corridor});
+        way["place"~"^(city|town|village)$"](around:120,${corridor});
+      );out body geom 9000;`;
+}
+/* v208 : au-delà des 25 premiers kilomètres, le décor continue de se charger pendant la sortie.
+   Une tranche toutes les ~1,5 km, ajoutée à la scène sans reconstruire ce qui est déjà posé. */
+function osmStartStreaming(token,targetWorld,servers,startMetres,seen){
+  window._osmStream={tok:token,target:targetWorld,servers:Array.isArray(servers)?servers.slice():OSM_SERVERS.slice(),seen:seen||new Set(),next:startMetres||0,busy:false,fails:0,lastTry:0};
+}
+async function osmStreamAhead(){
+  const st=window._osmStream;
+  if(!st||st.busy||!route||!proj||world!==st.target||osmTok!==st.tok)return;
+  if(st.next>=route.len-10)return;
+  const now=performance.now();
+  if(now-st.lastTry<4000)return;
+  st.lastTry=now;st.busy=true;
+  const d0=st.next,d1=Math.min(route.len,d0+OSM_CHUNK_METRES);
+  try{
+    const json=await osmAsk(osmCorridorQuery(d0,d1),st.servers);
+    if(!route||world!==st.target||osmTok!==st.tok)return;
+    const fresh=[];
+    for(const element of (json&&json.elements)||[]){
+      const key=osmElementKey(element);
+      if(st.seen.has(key))continue;
+      st.seen.add(key);fresh.push(element);
+    }
+    if(fresh.length){
+      applyOSM(fresh,st.target,true);
+      st.next=d1;st.fails=0;
+      console.log('[décor] tranche chargée en roulant jusqu’à '+(d1/1000).toFixed(1)+' km · '+fresh.length+' objets');
+    }else st.next=d1;
+  }catch(error){
+    st.fails++;
+    if(st.fails<=3)console.warn('Décor en roulant : '+((error&&error.message)||error));
+  }finally{st.busy=false}
+}
+if(typeof window!=='undefined')window._osmStreamAhead=osmStreamAhead;
 async function loadOSM(){
   const token=++osmTok,targetWorld=world;
   const isCurrent=()=>osmCurrent(token,targetWorld);
@@ -5848,48 +6032,7 @@ async function loadOSM(){
 
     for(let chunk=0;chunk<chunks;chunk++){
       if(osmStopIfStale(token,targetWorld))return;
-      const d0=chunk*OSM_CHUNK_METRES,d1=Math.min(total,d0+OSM_CHUNK_METRES),line=[];
-      for(let d=d0;d<=d1+99;d+=100){
-        const p=at(Math.min(d,d1));
-        line.push((proj.la-p[2]/proj.kz).toFixed(5),(proj.lo+p[0]/proj.kx).toFixed(5));
-      }
-      const corridor=line.join(',');
-      const query=`[out:json][timeout:25];(way["highway"](around:90,${corridor}););out body geom 12000;( /* v159 : routes d'abord avec leur propre quota */
-        way["building"](around:120,${corridor});
-        node["natural"="tree"](around:90,${corridor});
-        node["highway"="street_lamp"](around:70,${corridor});
-        way["natural"~"^(water|wood)$"](around:150,${corridor});
-        relation["natural"="water"](around:260,${corridor});relation["waterway"="riverbank"](around:260,${corridor}); /* v189 : grands plans d'eau en relation */
-        way["waterway"~"^(river|stream|canal|drain|ditch)$"](around:170,${corridor});
-        way["railway"="rail"](around:170,${corridor});
-        way["tunnel"="yes"]["highway"](around:170,${corridor});
-        way["landuse"="forest"](around:150,${corridor});
-        way[\"landuse\"~\"^(farmland|meadow|orchard|grass)$\"](around:150,${corridor});
-        way["barrier"="hedge"](around:90,${corridor});
-        way["landuse"="hedge"](around:90,${corridor});
-        way["natural"="hedge"](around:90,${corridor});
-        way["natural"="tree_row"](around:90,${corridor});
-        way["amenity"="place_of_worship"](around:300,${corridor});node["amenity"="place_of_worship"](around:300,${corridor});
-        way["historic"](around:300,${corridor});node["historic"](around:300,${corridor});
-        way["tourism"~"^(museum|artwork|attraction|viewpoint)$"](around:300,${corridor});node["tourism"~"^(museum|artwork|attraction|viewpoint)$"](around:300,${corridor});
-        way["leisure"="stadium"](around:300,${corridor});node["leisure"="stadium"](around:300,${corridor});relation["leisure"="stadium"](around:300,${corridor}); /* v161 */
-        way["man_made"="tower"](around:300,${corridor});node["man_made"="tower"](around:300,${corridor});
-        way["amenity"="parking"](around:120,${corridor});node["amenity"="parking"](around:120,${corridor});
-        way["power"~"^(line|minor_line|cable)$"](around:150,${corridor});node["power"~"^(tower|pole|portal)$"](around:120,${corridor});
-        way["building"="tower"](around:300,${corridor});
-        node["traffic_sign"](around:70,${corridor});
-        node["highway"~"^(traffic_signals|stop|give_way)$"](around:70,${corridor});
-        way["highway"~"^(traffic_signals|stop|give_way)$"](around:70,${corridor});
-        node["traffic_sign:forward"](around:70,${corridor});
-        node["traffic_sign:backward"](around:70,${corridor});
-        way["traffic_sign"](around:70,${corridor});
-        way["traffic_sign:forward"](around:70,${corridor});
-        way["traffic_sign:backward"](around:70,${corridor});
-        node["mountain_pass"](around:2600,${corridor});node["natural"="peak"](around:2600,${corridor}); /* v156 */
-        node["place"~"^(city|town|village|hamlet|suburb)$"]["name"](around:2000,${corridor});
-        way["landuse"="residential"](around:120,${corridor});
-        way["place"~"^(city|town|village)$"](around:120,${corridor});
-      );out body geom 9000;`;
+      const query=osmCorridorQuery(chunk*OSM_CHUNK_METRES,Math.min(total,(chunk+1)*OSM_CHUNK_METRES));;
       let json;
       try{json=await osmAsk(query,probe.live);}catch(error){
         if(osmStopIfStale(token,targetWorld))return; // Never update UI/state from an obsolete route load.
@@ -5913,7 +6056,7 @@ async function loadOSM(){
       await osmSleep(300);
     }
     if(osmStopIfStale(token,targetWorld))return;
-    const capNote=route.len>OSM_ROUTE_CAP_METRES?' (25 premiers km)':'';
+    const capNote=route.len>OSM_ROUTE_CAP_METRES?' (décor chargé au fil des kilomètres)':'';
     if(!elements.length){
       const detail=lastError?' ('+lastError+')':(remarks.length?' ('+remarks[0]+')':'');
       osmProgress(1,'Aucun décor OSM reçu'+detail+'. Tu peux lancer sans décor.');
@@ -5930,6 +6073,7 @@ async function loadOSM(){
     const partial=remarks.length?' · réponse OSM partielle':'';
     osmProgress(1,'Décor prêt : '+result.b+' bâtiments, '+(result.l||0)+' églises/monuments, '+result.t+' arbres, '+result.hm+' haies OSM + '+result.he+' estimées, '+result.r+' routes annexes, '+result.roundabouts+' ronds-points, '+(result.pk||0)+' parkings, '+result.c+' entrée(s)'+capNote+(missingChunks?' · '+missingChunks+' tranche(s) manquante(s)':'')+partial+'.');
     osmSetStartEnabled(true);
+    osmStartStreaming(token,targetWorld,probe.live,total,seen); /* v208 : la suite du décor se charge en roulant */
     osmFinishLoading(token);
   }catch(error){
     if(osmStopIfStale(token,targetWorld))return; // Do not leak stale errors into the new route UI.
@@ -7052,10 +7196,10 @@ function buildPowerNetwork(powerLines,powerPoles,targetWorld){
   return poleSpots.length;
 }
 
-function applyOSM(elements,targetWorld){
+function applyOSM(elements,targetWorld,incremental){
   const target=targetWorld||world;
   if(!target||!route)return{b:0,w:0,t:0,h:0,r:0,c:0};
-  resetSceneryData();
+  if(!incremental)resetSceneryData(); /* v208 : en roulant, on ajoute sans effacer le décor déjà posé */
   const buildingsList=[],waters=[],forests=[],roads=[],hedgeList=[],treeRows=[],treeNodes=[],residentialAreas=[],localities=[],landmarks=[],waterways=[],bridgeWays=[],railways=[],tunnelWays=[],farmlandList=[],mountainPasses=[],peaks=[],parkingList=[],powerLines=[],powerPoles=[],streetLamps=[]; /* v156 */
   for(const element of elements||[]){
     const tags=element.tags||{},points=osmElementPoints(element);
@@ -7104,7 +7248,7 @@ function applyOSM(elements,targetWorld){
   }
   const relationWaters=osmWaterRelationRings(elements); /* v189 : surfaces d'eau en relation (Seine) */
   for(const ring of relationWaters){waters.push(ring);osmMapFeatures.push({type:'water',points:osmCopyPoints(ring)});}
-  window._osmStreetLamps=streetLamps; /* v206 : buildAmbiance n'allume que les lampadaires qui existent */
+  window._osmStreetLamps=incremental?((window._osmStreetLamps||[]).concat(streetLamps)):streetLamps; /* v206+v208 : lampadaires cumulés quand le décor s'ajoute en roulant */
   osmPublishSceneryData();
   const heightAt=(x,z)=>{const ground=terrainSample(window._terrain,x,z);if(Number.isFinite(ground))return ground;const near=nearestOnRoute(x,z);return near?near.y:0;};
   const asShape=points=>new THREE.Shape(points.map(p=>new THREE.Vector2(p[0],-p[1])));
@@ -7296,7 +7440,7 @@ function applyOSM(elements,targetWorld){
   const roadStats=buildRoadNetwork(selectRoadsForScene(roads,1200),target); const furnCount=buildRoadFurniture(elements,target);
   const parkingCount=buildParkings(parkingList,target);buildPowerNetwork(powerLines,powerPoles,target); /* v191 */
   window._osmLocalities=localities; /* v203 : communes du secteur, disponibles pour les trottoirs et les réverbères */
-  makeTownEntries(elements,target);
+  if(!incremental)makeTownEntries(elements,target); /* v208 : pas de panneaux de ville dupliqués */
   try{buildAmbiance(target);}catch(err){console.warn('Ambiance ignorée',err&&err.message);} /* v203 : voitures, réverbères et trottoirs dans tous les modes */
   try{buildRuralDetails({farmlandList,buildingsList,roads},target);}catch(err){console.warn('Décor rural ignoré',err&&err.message);} /* v201 : murets, croix, bétail, éoliennes, bornes */
   scheduleTerrainAlignment(target);
@@ -8069,28 +8213,32 @@ async function sendGrade(g){
   busy=false;
   if(queuedGrade!==null){const q=queuedGrade;queuedGrade=null;sendGrade(q)}
 }
-$('bt').onclick=async()=>{
-  if(!navigator.bluetooth){toast('Bluetooth indisponible ici. Ouvre cette page dans Chrome sur Android.');return}
+async function connectTrainer(){
+  if(!navigator.bluetooth){toast('Bluetooth indisponible ici. Ouvre cette page dans Chrome sur Android.');return false}
   try{
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]}]});
-    dev.addEventListener('gattserverdisconnected',()=>{ctl=null;lastP=0;cad=0;$('bt').classList.remove('on');$('sl').classList.remove('hide');toast('Trainer déconnecté.')});
+    dev.addEventListener('gattserverdisconnected',()=>{ctl=null;lastP=0;cad=0;$('bt').classList.remove('on');syncSimBar();toast('Trainer déconnecté.')});
     const sv=await (await dev.gatt.connect()).getPrimaryService(0x1826);
     const ib=await sv.getCharacteristic(0x2AD2);ib.addEventListener('characteristicvaluechanged',onBike);await ib.startNotifications();
     const cp=await sv.getCharacteristic(0x2AD9);
     try{await cp.startNotifications()}catch(e){}
     await cp.writeValueWithResponse(Uint8Array.of(0x00));await cp.writeValueWithResponse(Uint8Array.of(0x07));
-    ctl=cp;lastP=0;cad=0;$('bt').classList.add('on');$('sl').classList.add('hide');toast('Trainer connecté : pédale pour avancer.');
-  }catch(e){toast('Trainer : '+e.message)}
-};
-$('hb').onclick=async()=>{
-  if(!navigator.bluetooth){toast('Bluetooth indisponible ici. Ouvre cette page dans Chrome sur Android.');return}
+    ctl=cp;lastP=0;cad=0;$('bt').classList.add('on');syncSimBar();toast('Trainer connecté : pédale pour avancer.');
+    return true;
+  }catch(e){toast('Trainer : '+e.message);return false}
+}
+$('bt').onclick=()=>{connectTrainer()};
+async function connectHeart(){
+  if(!navigator.bluetooth){toast('Bluetooth indisponible ici. Ouvre cette page dans Chrome sur Android.');return false}
   try{
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x180D]}]});
     const sv=await (await dev.gatt.connect()).getPrimaryService(0x180D),c=await sv.getCharacteristic(0x2A37);
     c.addEventListener('characteristicvaluechanged',e=>{const d=e.target.value;hr=(d.getUint8(0)&1)?d.getUint16(1,true):d.getUint8(1)});
     await c.startNotifications();$('hb').classList.add('on');toast('Cardio connecté.');
-  }catch(e){toast('Cardio : '+e.message)}
-};
+    return true;
+  }catch(e){toast('Cardio : '+e.message);return false}
+}
+$('hb').onclick=()=>{connectHeart()};
 /* v194 : capteur de cadence seul — Cycling Speed and Cadence (0x1816 / 0x2A5B).
    Les révolutions de roue sont ignorées : la vitesse reste calculée par la physique. */
 function onCadence(e){
@@ -8107,24 +8255,58 @@ function onCadence(e){
     cscLast={revs:revs,time:time};
   }catch(err){console.warn('Notification de cadence incomplète',err.message)}
 }
-$('cd').onclick=async()=>{
-  if(!navigator.bluetooth){toast('Bluetooth indisponible ici. Ouvre cette page dans Chrome sur Android.');return}
+async function connectCadence(){
+  if(!navigator.bluetooth){toast('Bluetooth indisponible ici. Ouvre cette page dans Chrome sur Android.');return false}
   try{
     const dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1816]}]});
-    dev.addEventListener('gattserverdisconnected',()=>{cadSensor=null;cad=0;cscLast=null;window._estPower=0;$('cd').classList.remove('on');if(!ctl)$('sl').classList.remove('hide');toast('Capteur de cadence déconnecté.')});
+    dev.addEventListener('gattserverdisconnected',()=>{cadSensor=null;cad=0;cscLast=null;window._estPower=0;$('cd').classList.remove('on');syncSimBar();toast('Capteur de cadence déconnecté.')});
     const sv=await (await dev.gatt.connect()).getPrimaryService(0x1816),c=await sv.getCharacteristic(0x2A5B);
     c.addEventListener('characteristicvaluechanged',onCadence);await c.startNotifications();
     cadSensor=c;cad=0;cscLast=null;lastCadAt=performance.now();window._estPower=0;
-    $('cd').classList.add('on');if(!ctl)$('sl').classList.add('hide');
+    $('cd').classList.add('on');syncSimBar();
     toast('Capteur de cadence connecté : pédale pour avancer (puissance estimée).');
-  }catch(e){toast('Cadence : '+e.message)}
-};
+    return true;
+  }catch(e){toast('Cadence : '+e.message);return false}
+}
+$('cd').onclick=()=>{connectCadence()};
 setInterval(()=>{if(route&&ctl&&running)sendGrade(at(s)[3]*(window._rideDir||1))},1500);
 
 
+/* ---------- v208 : fenêtre des capteurs avant le départ ---------- */
+function syncSimBar(){
+  /* v208 : un capteur qui fait avancer l'avatar remplace la barre de simulation. */
+  const sim=!(ctl||cadSensor),bar=$('sl');
+  if(bar)bar.classList.toggle('hide',!sim);
+}
+function sensorList(){
+  const list=[];if(ctl)list.push('home trainer');if(cadSensor)list.push('capteur de cadence');if(hr)list.push('cardio');
+  return list;
+}
+function updateSensorDialog(){
+  const list=sensorList(),state=$('sensorState');
+  if(state)state.textContent=list.length?('Connecté : '+list.join(', ')+' · la barre de simulation est masquée.'):'Aucun capteur connecté · la barre de simulation reste disponible.';
+  for(const [id,on] of [['sensorTrainer',!!ctl],['sensorCadence',!!cadSensor],['sensorHeart',!!hr]]){
+    const b=$(id);if(!b)continue;b.classList.toggle('on',on);b.textContent=on?'Connecté':'Connecter';
+  }
+}
+function openSensorDialog(){updateSensorDialog();const d=$('sensorDialog');if(d)d.classList.remove('hide');}
+function closeSensorDialog(){const d=$('sensorDialog');if(d)d.classList.add('hide');}
+if($('sensorTrainer'))$('sensorTrainer').onclick=async()=>{await connectTrainer();updateSensorDialog();syncSimBar()};
+if($('sensorCadence'))$('sensorCadence').onclick=async()=>{await connectCadence();updateSensorDialog();syncSimBar()};
+if($('sensorHeart'))$('sensorHeart').onclick=async()=>{await connectHeart();updateSensorDialog();syncSimBar()};
+if($('sensorSkip'))$('sensorSkip').onclick=()=>{closeSensorDialog();syncSimBar();startRideNow()};
+if($('sensorStart'))$('sensorStart').onclick=()=>{closeSensorDialog();syncSimBar();startRideNow()};
+syncSimBar();
+$('go').onclick=()=>{
+  if(!route){toast('Choisis d’abord un parcours.');return;}
+  if($('home').classList.contains('hide')){startRideNow();return;}
+  openSensorDialog();
+};
+
 /* ---------- Départ, pause, fin du parcours ---------- */
-$('go').onclick=()=>{if(window._icuPlan&&(window._icuPlan.phase==='done'||window._icuPlan.phase==='doneIdle')){window._icuPlan.phase='armed';window._icuPlan.blocks=[];window._icuPlan.score=0;window._icuPlan.curI=null} /* v186 : un nouvel entraînement peut repartir */if(!(freeNavigation&&freeNavigation.prompt))freeHideRouteArrows();if(freeNavigation&&freeNavigation.awaitingStart){$('stopDialog').classList.add('hide');$('home').classList.add('hide');syncBarPresentation();const nav=freeNavigation,dir=(nav.startOptions||[]).some(o=>o.direction===(window._freeStartDir>=0?1:-1))?(window._freeStartDir>=0?1:-1):((nav.startOptions&&nav.startOptions[0]&&nav.startOptions[0].direction)||1);freeSelectStart(dir);requestWakeLock();return;} /* v121 : départ direct dans le sens de la flèche, plus d'écran « choisir le sens » */$('stopDialog').classList.add('hide');$('freeStartDialog').classList.add('hide');$('home').classList.add('hide');syncBarPresentation();if(!proj&&Number($('pw').value)<=0){$('pw').value=150;$('pv').textContent='150';} /* v153 : en démo le cycliste avance tout seul (150 W) */
-running=true;$('pause').textContent='Pause';last=performance.now();requestWakeLock();updateBarHeight()};
+function startRideNow(){if(window._icuPlan&&(window._icuPlan.phase==='done'||window._icuPlan.phase==='doneIdle')){window._icuPlan.phase='armed';window._icuPlan.blocks=[];window._icuPlan.score=0;window._icuPlan.curI=null} /* v186 : un nouvel entraînement peut repartir */if(!(freeNavigation&&freeNavigation.prompt))freeHideRouteArrows();if(freeNavigation&&freeNavigation.awaitingStart){$('stopDialog').classList.add('hide');$('home').classList.add('hide');syncBarPresentation();const nav=freeNavigation,dir=(nav.startOptions||[]).some(o=>o.direction===(window._freeStartDir>=0?1:-1))?(window._freeStartDir>=0?1:-1):((nav.startOptions&&nav.startOptions[0]&&nav.startOptions[0].direction)||1);freeSelectStart(dir);requestWakeLock();return;} /* v121 : départ direct dans le sens de la flèche, plus d'écran « choisir le sens » */$('stopDialog').classList.add('hide');$('freeStartDialog').classList.add('hide');$('home').classList.add('hide');syncBarPresentation();if(!proj&&Number($('pw').value)<=0){$('pw').value=150;$('pv').textContent='150';} /* v153 : en démo le cycliste avance tout seul (150 W) */
+running=true;$('pause').textContent='Pause';last=performance.now();requestWakeLock();updateBarHeight()}
+
 $('mn').onclick=()=>{running=false;if($('routeArrows'))$('routeArrows').classList.add('hide');$('exportPanel').classList.add('hide');$('freeStartDialog').classList.add('hide');$('home').classList.remove('hide');syncBarPresentation();releaseWakeLock()};
 $('pause').onclick=()=>{if(!route)return;if(!running&&(s>=route.len&&(window._rideDir||1)>0||s<=0&&(window._rideDir||1)<0)){s=0;window._rideDir=1;v=0;totalDistance=0;resetMapState();place(true)}running=!running;$('pause').textContent=running?'Pause':'Reprendre';toast(running?'Sortie en cours.':'Sortie en pause.');buzz(15);if(ctl&&!running)sendGrade(0)};
 
@@ -8809,6 +8991,7 @@ function loop(t){
       }
     }
     if(window._freeNavigation&&window._freeNavigation.active)freeAdvanceNavigation();
+    if(window._osmStream&&(_effRunning||running)&&s>window._osmStream.next-2600)osmStreamAhead(); /* v208 : décor des kilomètres suivants */
     if(_effRunning&&t-lastSampleT>1000){lastSampleT=t;if(!sessionStart)sessionStart=Date.now();const here=at(s),gps=proj?here:null,lat=gps?proj.la-gps[2]/proj.kz:null,lon=gps?proj.lo+gps[0]/proj.kx:null;sessionSamples.push({t:window._rideElapsed,dist:totalDistance,power:power,hr,cad:rideCadence(v,power),lat,lon,alt:gps?gps[1]:null,spd:v,x:here[0],z:here[2]});}
     if(_effRunning&&window._powerStarted){window._rideElapsed+=dt;window._ridePwSum=(window._ridePwSum||0)+power*dt;} /* v155 : cumul puissance pour la moyenne */
     place(false,dt);
@@ -8838,9 +9021,30 @@ document.addEventListener('visibilitychange',()=>{last=performance.now();if(_wak
   homeSync();
   setInterval(()=>{if(document.hidden)return;for(const box of document.querySelectorAll('#routeArrows .routeTowns')){const roll=box.firstElementChild,n=roll?roll.children.length:0;if(n<2)continue;box._i=((box._i||0)+1)%n;const h=box.getBoundingClientRect().height||13;roll.style.transition=box._i===0?'none':'transform .45s ease';roll.style.transform='translateY(-'+box._i*h+'px)'}},2600);
 })();
+/* v208 — accueil en onglets (Démarrer / Entraînement / Cycliste / Réglages) */
+(function(){
+  const tabs=[['homeTabStart','homePaneStart'],['homeTabTrain','homePaneTrain'],['homeTabRider','homePaneRider'],['homeTabSettings','homePaneSettings']];
+  const show=id=>{
+    for(const [btnId,paneId] of tabs){const b=$(btnId),p=$(paneId),on=paneId===id;if(b){b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))}if(p)p.classList.toggle('hide',!on)}
+    if(id==='homePaneRider')setTimeout(()=>{try{drawPreview()}catch(_){}},60);
+    if(id==='homePaneStart')setTimeout(()=>{try{initFreeMap();freeMapRefresh()}catch(_){}},80);
+    try{updateBarHeight()}catch(_){}
+  };
+  for(const [btnId,paneId] of tabs){const b=$(btnId);if(b)b.addEventListener('click',()=>show(paneId))}
+  const subs=[['subTabFree','subPaneFree'],['subTabGpx','subPaneGpx']];
+  for(const [btnId,paneId] of subs){
+    const b=$(btnId);if(!b)continue;
+    b.addEventListener('click',()=>{
+      for(const [otherId,otherPane] of subs){const bb=$(otherId),pp=$(otherPane),on=otherPane===paneId;if(bb){bb.classList.toggle('on',on);bb.setAttribute('aria-selected',String(on))}if(pp)pp.classList.toggle('hide',!on)}
+      if(paneId==='subPaneFree')setTimeout(()=>{try{initFreeMap();freeMapRefresh()}catch(_){}},80);
+      try{updateBarHeight()}catch(_){}
+    });
+  }
+  window._homeTabs={show};
+})();
 /* v178 : le badge de version de l'écran d'accueil suit automatiquement le titre de la page */
 (function(){try{const m=document.title.match(/v(\d+)/),eb=document.getElementById('appEyebrow');if(m&&eb)eb.textContent=eb.textContent.replace(/v\d+$/,'v'+m[1]);}catch(e){}})();
-demo();if(typeof freeCenter!=='undefined'&&freeCenter)fetchWeatherAt(freeCenter.lat,freeCenter.lon); /* v138 : météo du secteur par défaut */requestAnimationFrame(loop);
+demo();if(typeof freeCenter!=='undefined'&&freeCenter)fetchWeatherAt(freeCenter.lat,freeCenter.lon); /* v138 : météo du secteur par défaut */setTimeout(()=>{try{drawPreview()}catch(_){}},600); /* v208 : l'aperçu du cycliste est visible dès l'accueil */requestAnimationFrame(loop);
 
 
 } catch(error) {
