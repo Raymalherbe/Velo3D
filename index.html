@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122f34">
 <meta name="description" content="Home trainer 3D personnalisable avec cycliste articulé, posture danseuse, caméra tactile et décor OpenStreetMap.">
-<title>Vélo 3D v208 — accueil en onglets, capteurs au départ et décor qui continue de charger</title>
+<title>Vélo 3D v209 — sens de départ respecté, départs préparés et décor simplifié</title>
 <style>
 :root{--fg:#f0f6f7;--muted:#a9bec3;--card:rgba(14,31,34,.90);--bd:rgba(206,229,229,.18);--ac:#79dfc5;--acfg:#102d29;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
@@ -519,6 +519,7 @@ body.barFolded #cockpitShifters{bottom:calc(9vh + env(safe-area-inset-bottom,0px
 #sensorState{font-size:11.5px;color:var(--muted);margin-bottom:12px}
 .sensorActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sensorActions button{min-height:46px;font-size:12.5px;font-weight:700}
+.sensorActions button:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.7)} /* v209 : pas de capteur = départ grisé */
 @media(max-width:420px){.sensorActions{grid-template-columns:1fr}.sensorCard{padding:16px}}
 @media(orientation:landscape) and (max-height:620px){.sensorCard{max-width:520px;padding:12px 16px}.sensorCard h2{font-size:17px}.sensorCard p{margin-bottom:8px;font-size:11px}.sensorList{gap:5px}.sensorRow{padding:5px 8px}.sensorRow button{min-height:32px}.sensorActions button{min-height:38px}}
 </style>
@@ -580,7 +581,7 @@ body.barFolded #cockpitShifters{bottom:calc(9vh + env(safe-area-inset-bottom,0px
   <div class="homeCard">
     <div class="homeHero">
       <div class="homeIntro">
-        <div class="eyebrow" id="appEyebrow">Home trainer · OpenStreetMap · v208</div>
+        <div class="eyebrow" id="appEyebrow">Home trainer · OpenStreetMap · v209</div>
         <h1>Vélo 3D<span style="color:var(--ac)">.</span></h1>
         <p>Votre trace, la route et le paysage.<br>Choisis un parcours libre ou une trace GPX, puis lance la séance.</p>
       </div>
@@ -914,7 +915,7 @@ function lampGlowTexture(){
   ctx.fillStyle=grd;ctx.fillRect(0,0,64,64);
   const tex=new THREE.CanvasTexture(cv);window._lampGlowTex=tex;return tex;
 }
-function carSpeedFor(un){const u=Number.isFinite(un)?Math.max(0,Math.min(1,un)):0;return u>.5?8.5+Math.random()*3.5:14+Math.random()*7;} /* v206 : 50-76 km/h hors agglomération */
+function carSpeedFor(un){const u=Number.isFinite(un)?Math.max(0,Math.min(1,un)):0;return u>.5?11+Math.random()*4:18+Math.random()*9;} /* v209 : 40-54 km/h en ville, 65-97 km/h hors agglomération — les voitures rattrapent et dépassent le cycliste */
 function buildAmbiance(target){
   window._lamps=null;window._birds=[];window._cars=[];window._flags=[];window._urbanSpans=null;
   if(!route||!target)return;
@@ -1119,8 +1120,8 @@ function updateAmbiance(dt,t){
      d'en face pour le dépasser ; si une voiture arrive en face, elle attend derrière lui. */
   if(route){
     const rideDir=window._rideDir||1,cars=window._cars||[];
-    const CAR_LANE=1.35,PASS_LANE=-1.75,MIN_GAP=12;
-    const oncomingNear=car=>cars.some(other=>other!==car&&other.dir!==car.dir&&(other.off-car.off)*car.dir>0&&(other.off-car.off)*car.dir<110);
+    const CAR_LANE=1.35,PASS_LANE=-1.9,MIN_GAP=9;
+    const oncomingNear=car=>cars.some(other=>other!==car&&other.dir!==car.dir&&(other.off-car.off)*car.dir>0&&(other.off-car.off)*car.dir<80);
     /* v205 : une voiture ne colle jamais celle qui la précède — elle ralentit et garde ses distances. */
     const gapAhead=car=>{
       let gap=Infinity;
@@ -1137,7 +1138,7 @@ function updateAmbiance(dt,t){
       const ahead=(s-c.off)*c.dir,same=c.dir===rideDir;
       let target=CAR_LANE,hold=false;
       if(same&&ahead>0&&ahead<160){
-        if(oncomingNear(c)){target=CAR_LANE;hold=ahead<26;} /* pas de place : elle attend derrière */
+        if(oncomingNear(c)){target=CAR_LANE;hold=ahead<18;} /* pas de place : elle attend derrière */
         else target=PASS_LANE; /* dépassement : elle prend la voie d'en face */
       }
       c.lane=c.lane==null?CAR_LANE:c.lane+(target-c.lane)*Math.min(1,dt*4);
@@ -3417,12 +3418,26 @@ function freeRenderStartSense(){
   set($('senseReverse'),nav.startOptions.find(o=>o.direction<0),-1);
   box.classList.remove('hide');
 }
+/* v209 : le sens choisi est construit (et son décor chargé) dès l'appui, plus au lancement */
+function freePrepareStartSense(sign){
+  const nav=freeNavigation;
+  if(!nav||!nav.awaitingStart||nav.senseBusy)return false;
+  const option=nav.startOptions.find(o=>o.direction===sign);
+  if(!option)return false;
+  if(option===nav.previewOption)return true;
+  const previous=nav.previewOption;
+  nav.senseBusy=true;
+  try{proj={la:nav.center.lat,lo:nav.center.lon,kx:nav.kx,kz:nav.kz};nav.previewOption=option;freeBuildLeg(option.way,option.fullPoints,nav,false,option.direction,option.preparedElements);return true;}
+  catch(error){nav.previewOption=previous;toast('Impossible de préparer ce sens : '+error.message);return false;}
+  finally{nav.senseBusy=false;}
+}
 function freePickStartSense(sign){
   const nav=freeNavigation;
   if(!nav||!nav.awaitingStart)return;
   if(!nav.startOptions.some(o=>o.direction===sign))return;
-  window._freeStartDir=sign;freeUpdateStartArrow();freeRenderStartSense();
-  toast(sign>0?'Départ dans ce sens — appuie sur « Rouler ici » puis « Lancer le parcours ».':'Départ dans l’autre sens — appuie sur « Rouler ici » puis « Lancer le parcours ».');
+  window._freeStartDir=sign;window._freeStartDirChosen=true;freeUpdateStartArrow();freeRenderStartSense();
+  freePrepareStartSense(sign);
+  toast(sign>0?'Sens de départ choisi — le décor se prépare, puis « Lancer le parcours ».':'Sens inverse choisi — le décor se prépare, puis « Lancer le parcours ».');
 }
 function freeUpdateStartArrow(){ /* v121 : la flèche montre le vrai sens de départ sur la route la plus proche */
   let bearing=window._freeStartDir>=0?0:180;
@@ -3443,9 +3458,9 @@ function initFreeMap(){try{
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(freeMap);
   window._freeStartDir=1;
   freeMarker=L.marker([freeCenter.lat,freeCenter.lon],{icon:freeArrowIcon(0)}).addTo(freeMap); /* v121 : flèche à la place du point */
-  freeMarker.on('click',e=>{try{L.DomEvent.stopPropagation(e.originalEvent)}catch(_){};window._freeStartDir*=-1;freeUpdateStartArrow();toast(window._freeStartDir>0?'Départ dans le sens de la flèche.':'Départ dans le sens inverse de la flèche.');}); /* v121 : un appui sur la flèche inverse le sens de départ */
+  freeMarker.on('click',e=>{try{L.DomEvent.stopPropagation(e.originalEvent)}catch(_){};window._freeStartDir*=-1;window._freeStartDirChosen=true;freeUpdateStartArrow();freeRenderStartSense();if(typeof freePrepareStartSense==='function'&&window._freeNavigation&&window._freeNavigation.awaitingStart)freePrepareStartSense(window._freeStartDir>0?1:-1);toast(window._freeStartDir>0?'Départ dans le sens de la flèche.':'Départ dans le sens inverse de la flèche.');}); /* v121 : un appui sur la flèche inverse le sens de départ */
   window._freeCircle=L.circle([freeCenter.lat,freeCenter.lon],{radius:freeMapRadius(),color:'#34d399',fillOpacity:.12,weight:2}).addTo(freeMap);
-  freeMap.on('click',e=>{const ll=e&&e.latlng;if(!ll||!Number.isFinite(ll.lat)||!Number.isFinite(ll.lng)){toast('Point de carte invalide.');return;}freeCenter={lat:ll.lat,lon:ll.lng};fetchWeatherAt(ll.lat,ll.lng); /* v138 : météo du point choisi */freeMarker.setLatLng(ll);freeUpdateStartArrow();freeAlignStartArrowToRoad();  window._freeCircle.setLatLng(ll);freeClearStartChoices();$('freeInfo').textContent='Point de départ choisi · rayon '+(freeMapRadius()/1000).toFixed(1)+' km · touche « Rouler ici » pour charger les routes';});
+  freeMap.on('click',e=>{const ll=e&&e.latlng;if(!ll||!Number.isFinite(ll.lat)||!Number.isFinite(ll.lng)){toast('Point de carte invalide.');return;}/* v209 : changer de point de départ ne remet plus la flèche dans le sens d'origine */const keepDir=window._freeStartDir,keepChosen=window._freeStartDirChosen;freeCenter={lat:ll.lat,lon:ll.lng};fetchWeatherAt(ll.lat,ll.lng); /* v138 : météo du point choisi */freeMarker.setLatLng(ll);window._freeCircle.setLatLng(ll);freeClearStartChoices();window._freeStartDir=keepDir;window._freeStartDirChosen=keepChosen;freeUpdateStartArrow();freeAlignStartArrowToRoad();$('freeInfo').textContent='Point de départ choisi · rayon '+(freeMapRadius()/1000).toFixed(1)+' km · touche « Rouler ici » pour charger les routes';});
   freeAlignStartArrowToRoad(); /* v173 : flèche calée sur la route dès l’ouverture de la carte */
 }catch(_){}}
 function freeMapRefresh(){if(freeMap)setTimeout(()=>freeMap.invalidateSize({pan:false}),120);}
@@ -3457,7 +3472,7 @@ $('locateMe')?.addEventListener('click',()=>{if(!navigator.geolocation){toast('L
 /* v121 : adresse de départ recherchée sur la carte (Nominatim) */
 if($('freeAddrGo'))$('freeAddrGo').onclick=async()=>{const q=(($('freeAddr')&&$('freeAddr').value)||'').trim();if(!q)return;try{$('freeAddrGo').disabled=true;const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const j=await r.json();if(!j||!j.length){toast('Adresse introuvable.');return;}const lat=parseFloat(j[0].lat),lon=parseFloat(j[0].lon);if(!Number.isFinite(lat)||!Number.isFinite(lon))return;freeCenter={lat,lon};fetchWeatherAt(lat,lon,String(j[0].display_name||q).slice(0,40)); /* v138 */if(freeMap)freeMap.setView([lat,lon],15);if(freeMarker)freeMarker.setLatLng([lat,lon]);freeUpdateStartArrow();freeAlignStartArrowToRoad();if(window._freeCircle)window._freeCircle.setLatLng([lat,lon]);freeClearStartChoices();$('freeInfo').textContent='Point de départ : '+String(j[0].display_name||q).slice(0,80)+' · touche « Rouler ici » pour charger les routes';}catch(e){toast('Recherche d’adresse indisponible (connexion ?).')}finally{if($('freeAddrGo'))$('freeAddrGo').disabled=false;}};
 if($('freeAddr'))$('freeAddr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if($('freeAddrGo'))$('freeAddrGo').click();}});
-function freeClearStartChoices(){window._freeStartDir=1;freeNavigation=null;freeGraph=null;freeJunctions=null;window._freeNavigation=null;window._freeSectorCache=null;window._freeGraph=null;window._freeCurrentWay=null;if($('onewayChip'))$('onewayChip').classList.add('hide'); /* v159 */if($('turnAround'))$('turnAround').disabled=true;if($('freeStartDialog'))$('freeStartDialog').classList.add('hide');const sense=$('startSense');if(sense)sense.classList.add('hide');const box=$('startDirections');if(box){box.classList.remove('show');box.replaceChildren();}const arrows=$('routeArrows');if(arrows)arrows.classList.add('hide');freeClearOptionTraces(); /* v161 */if(typeof freeMarker!=='undefined'&&freeMarker)freeUpdateStartArrow();}
+function freeClearStartChoices(){window._freeStartDir=1;window._freeStartDirChosen=false;freeNavigation=null;freeGraph=null;freeJunctions=null;window._freeNavigation=null;window._freeSectorCache=null;window._freeGraph=null;window._freeCurrentWay=null;if($('onewayChip'))$('onewayChip').classList.add('hide'); /* v159 */if($('turnAround'))$('turnAround').disabled=true;if($('freeStartDialog'))$('freeStartDialog').classList.add('hide');const sense=$('startSense');if(sense)sense.classList.add('hide');const box=$('startDirections');if(box){box.classList.remove('show');box.replaceChildren();}const arrows=$('routeArrows');if(arrows)arrows.classList.add('hide');freeClearOptionTraces(); /* v161 */if(typeof freeMarker!=='undefined'&&freeMarker)freeUpdateStartArrow();}
 function freeProject(point,center){const kx=111320*Math.cos(center.lat*Math.PI/180),kz=110540;return{x:(point.lon-center.lon)*kx,z:-(point.lat-center.lat)*kz};}
 function freeMakeGraph(elements,center){
   const graph=[];
@@ -4777,7 +4792,7 @@ if($('startFreeRide'))$('startFreeRide').onclick=async()=>{
     for(const option of startOptions)option.fullPoints=freeExtendPathFromOption(option,nav);
     const hasElevation=await freeFetchElevations(startOptions.map(option=>option.fullPoints),nav,(fraction,source)=>{if(fraction>=0)prog(.68+fraction*.06,'Récupération du profil altimétrique · '+source+'…');});
     for(const option of startOptions)option.preparedElements=freePrepareScenery(option.fullPoints,nav);
-    nav.startOptions=startOptions;nav.previewOption=startOptions[0];nav.active=true;nav.awaitingStart=true;nav.lastReloadAttempt=Date.now();window._freeStartDir=nav.previewOption.direction>0?1:-1;freeUpdateStartArrow();freeRenderStartSense(); /* v206 : les deux sens sont proposés, rien n'est imposé */ /* v121 : la flèche de la carte reflète le sens de départ */
+    nav.startOptions=startOptions;const wantedDir=window._freeStartDirChosen?(window._freeStartDir>=0?1:-1):null;nav.previewOption=startOptions.find(o=>o.direction===wantedDir)||startOptions[0];nav.active=true;nav.awaitingStart=true;nav.lastReloadAttempt=Date.now();window._freeStartDir=nav.previewOption.direction>0?1:-1;freeUpdateStartArrow();freeRenderStartSense(); /* v206 : les deux sens sont proposés, rien n'est imposé */ /* v121 : la flèche de la carte reflète le sens de départ */
     if(!hasElevation)toast('Profil altimétrique indisponible · vérifie la connexion.');
     proj={la:center.lat,lo:center.lon,kx:nav.kx,kz:nav.kz};freeBuildLeg(nav.previewOption.way,nav.previewOption.fullPoints,nav,false,nav.previewOption.direction,nav.previewOption.preparedElements);
     $('freeInfo').textContent+=` · ${startOptions.length} sens préparé${startOptions.length>1?'s':''} · ${hasElevation?'profil '+nav.elevationSource+(nav.elevationSource==='IGN'?'':' (estimé)'):'altitude indisponible'} · touche la flèche sur la carte pour inverser le sens`;$('turnAround').disabled=true;prog(.82,'Parcours préparé dans les deux sens disponibles · finalisation du décor…');
@@ -6199,7 +6214,9 @@ function buildings(buildingParts,targetWorld){
         /* v193 : le gazon était posé 35 cm sous le relief, donc invisible ; il suit maintenant le sol. */
         const flatGround=terrainSample(window._terrain,fx,fz),gy=(Number.isFinite(flatGround)?flatGround:y+.35)+.05;
         /* v193 : pelouse, haies et portail suivent le relief au lieu de flotter sur une dalle plate. */
-        const groundAt=(xx,zz)=>{const h=terrainSample(window._terrain,xx,zz);return Number.isFinite(h)?h:gy;};
+        /* v209 : près de la route, le jardin suit l'altitude de la chaussée — plus de haie ou de
+           portail suspendu qu'on traverse en descente. */
+        const groundAt=(xx,zz)=>{const road=nearestOnRoute(xx,zz);if(road&&road.dist2<14*14)return road.y;const h=terrainSample(window._terrain,xx,zz);return Number.isFinite(h)?h:gy;};
         /* v193 : jamais de pelouse sur la chaussée — la bordure côté route recule juste ce qu'il faut. */
         /* v203 : le terrain va jusqu'au bord de la route (bordure du trottoir à 5,3 m de l'axe)
            au lieu de s'arrêter 6,4 m avant la chaussée. */
@@ -6247,46 +6264,15 @@ function buildings(buildingParts,targetWorld){
             const t=(i+.5)/n,px=ax+(bx2-ax)*t,pz=az+(bz2-az)*t;
             if(skip&&Math.hypot(px-skip[0],pz-skip[1])<2.4)continue;
             const site=nearestOnRoute(px,pz);
-            if(site&&site.dist2<4.9*4.9)continue; /* v203 : la haie peut venir jusqu'au trottoir */
+            if(site&&site.dist2<5.9*5.9)continue; /* v209 : la haie reste en retrait de la chaussée */
             if(inSideRoad(px,pz))continue; /* v193 : ni sur une rue voisine */
             const hg=groundAt(px,pz);boxInto(px,hg+.5,pz,alongEdge?len/n*.52:.36,.5,alongEdge?.36:len/n*.52,hedgeColour);
           }
         };
-        /* v203 : côté route, un vrai mur de clôture à piliers (le jardin reste derrière) */
-        const wallColour=new THREE.Color(0xb8b09c);
-        const runWall=(ax,az,bx2,bz2,skip)=>{
-          const len=Math.hypot(bx2-ax,bz2-az);if(len<2)return;
-          const n=Math.max(1,Math.round(len/1.4)),alongEdge=Math.abs(bx2-ax)>=Math.abs(bz2-az);
-          for(let i=0;i<n;i++){
-            const t=(i+.5)/n,px=ax+(bx2-ax)*t,pz=az+(bz2-az)*t;
-            if(skip&&Math.hypot(px-skip[0],pz-skip[1])<1.6)continue;
-            const site=nearestOnRoute(px,pz);if(site&&site.dist2<4.6*4.6)continue;
-            if(inSideRoad(px,pz))continue;
-            const hg=groundAt(px,pz);
-            boxInto(px,hg+.32,pz,alongEdge?len/n*.64:.26,.64,alongEdge?.26:len/n*.64,wallColour);
-          }
-          const np=Math.max(2,Math.round(len/3.2));
-          for(let i=0;i<=np;i++){
-            const t=i/np,px=ax+(bx2-ax)*t,pz=az+(bz2-az)*t;
-            if(skip&&Math.hypot(px-skip[0],pz-skip[1])<1.6)continue;
-            const site=nearestOnRoute(px,pz);if(site&&site.dist2<4.6*4.6)continue;
-            if(inSideRoad(px,pz))continue;
-            const hg=groundAt(px,pz);boxInto(px,hg+.56,pz,.30,1.12,.30,wallColour);
-          }
-        };
-        if(frontAlongX){const ex=ox>0?x1:x0;runWall(ex,z0,ex,z1,gateOK?gate:null);runHedge(x0,z0,x1,z0,null);runHedge(x0,z1,x1,z1,null);}
-        else{const ez=oz>0?z1:z0;runWall(x0,ez,x1,ez,gateOK?gate:null);runHedge(x0,z0,x0,z1,null);runHedge(x1,z0,x1,z1,null);}
-        if(gateOK){
-          const tx2=frontAlongX?0:1,tz2=frontAlongX?1:0;
-          const gg=groundAt(gate[0],gate[1]);
-          for(const sgn of [-1,1]){const gp=groundAt(gate[0]+tx2*sgn*1.35,gate[1]+tz2*sgn*1.35);boxInto(gate[0]+tx2*sgn*1.35,gp+.82,gate[1]+tz2*sgn*1.35,.15,.82,.15,postColour);}
-          boxInto(gate[0],gg+.42,gate[1],frontAlongX?.06:1.25,.05,frontAlongX?1.25:.06,gateColour);
-          boxInto(gate[0],gg+1.08,gate[1],frontAlongX?.06:1.25,.05,frontAlongX?1.25:.06,gateColour);
-          for(let k=-2;k<=2;k++)boxInto(gate[0]+tx2*k*.55,gg+.72,gate[1]+tz2*k*.55,.045,.34,.045,gateColour);
-          const ex0=gate[0]-ox*.9,ez0=gate[1]-oz*.9,ex1=(a[0]+b2[0])/2+ox*.1,ez1=(a[1]+b2[1])/2+oz*.1;
-          door([[ex0-tx2*.55,groundAt(ex0,ez0)+.05,ez0-tz2*.55],[ex1-tx2*.55,groundAt(ex1,ez1)+.05,ez1-tz2*.55],[ex1+tx2*.55,groundAt(ex1,ez1)+.05,ez1+tz2*.55]],pathColour);
-          door([[ex0-tx2*.55,groundAt(ex0,ez0)+.05,ez0-tz2*.55],[ex1+tx2*.55,groundAt(ex1,ez1)+.05,ez1+tz2*.55],[ex0+tx2*.55,groundAt(ex0,ez0)+.05,ez0+tz2*.55]],pathColour);
-        }
+        /* v209 : jardin simple — pelouse et haies, plus de murs de clôture, de portail ni d'allée
+           qui se retrouvaient sur la chaussée dans les rues en pente. */
+        if(frontAlongX){runHedge(x0,z0,x1,z0,null);runHedge(x0,z1,x1,z1,null);}
+        else{runHedge(x0,z0,x0,z1,null);runHedge(x1,z0,x1,z1,null);}
         if(flen>6&&height>3.2&&item.d<130*130&&windowCount<240){
           const winColour=new THREE.Color(0x33434f),shutterColour=new THREE.Color().setHSL(.31,.30,.24);
           const mx=(a[0]+b2[0])/2,mz=(a[1]+b2[1])/2; /* v193 : milieu de la façade réelle (une maison en L a sa façade décalée dans la boîte englobante) */
@@ -7549,7 +7535,7 @@ function buildRuralDetails(list,targetWorld){
       const ux=(b[0]-a[0])/length,uz=(b[1]-a[1])/length,yaw=Math.atan2(-uz,ux);
       for(let d=0;d<length;d+=3.1){
         const t=Math.min(1,(d+1.55)/length),x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
-        if(!farFromRoad(x,z,4.8)||inSideRoad(x,z)||inRoundabout(x,z)||nearBuilding(x,z,4.5))continue;
+        if(!farFromRoad(x,z,6.4)||inSideRoad(x,z)||inRoundabout(x,z)||nearBuilding(x,z,4.5))continue; /* v209 : murets et clôtures plus loin de la chaussée */
         const y=groundAt(x,z);if(!Number.isFinite(y))continue;
         const shade=Math.abs(osmNoise(x*2.1,z*1.7));
         if(stone){if(wallSpots.length<2400)wallSpots.push({x,y,z,yaw,height:.66+shade*.26});}
@@ -7732,7 +7718,7 @@ function hedges(hedgeParts,targetWorld){
   const groups={mapped:{base:[],leaves:[]},estimated:{base:[],leaves:[]}};let mapped=0,estimated=0;
   const tri=(out,a,b,c)=>out.push(...a,...b,...c);
   for(const item of sorted){const height=osmMetres(item.tags.height,2.6,.8,7.5),width=osmMetres(item.tags.width,1.6,.4,5.5),line=osmSampleLine(item.points,3);if(line.length<2)continue;const strip=[];
-    for(let i=0;i<line.length;i++){const prev=line[Math.max(0,i-1)],next=line[Math.min(line.length-1,i+1)],dx=next[0]-prev[0],dz=next[1]-prev[1],length=Math.hypot(dx,dz)||1,near=nearestOnRoute(line[i][0],line[i][1]);if(!near||near.dist2>220*220){strip.push(null);continue}if(near.dist2<4.8*4.8||inSideRoad(line[i][0],line[i][1])){strip.push(null);continue} /* v193 : une haie OSM ne coupe ni la route suivie ni une rue voisine */
+    for(let i=0;i<line.length;i++){const prev=line[Math.max(0,i-1)],next=line[Math.min(line.length-1,i+1)],dx=next[0]-prev[0],dz=next[1]-prev[1],length=Math.hypot(dx,dz)||1,near=nearestOnRoute(line[i][0],line[i][1]);if(!near||near.dist2>220*220){strip.push(null);continue}const hedgeClear=3.6+width*.5;if(near.dist2<hedgeClear*hedgeClear||inSideRoad(line[i][0],line[i][1])){strip.push(null);continue} /* v209 : la demi-largeur de la haie ne mord plus sur la chaussée */ /* v193 : une haie OSM ne coupe ni la route suivie ni une rue voisine */
       const nx=-dz/length*width*.5,nz=dx/length*width*.5,y=near.y-.38;strip.push({l:[line[i][0]+nx,y,line[i][1]+nz],r:[line[i][0]-nx,y,line[i][1]-nz],lt:[line[i][0]+nx,y+height*.28,line[i][1]+nz],rt:[line[i][0]-nx,y+height*.28,line[i][1]-nz],x:line[i][0],z:line[i][1],y})}
     const group=groups[item.estimated?'estimated':'mapped'];let used=false;
     for(let i=1;i<strip.length;i++){const a=strip[i-1],b=strip[i];if(!a||!b)continue;tri(group.base,a.l,b.l,b.lt);tri(group.base,a.l,b.lt,a.lt);tri(group.base,a.r,b.rt,b.r);tri(group.base,a.r,a.rt,b.rt);tri(group.base,a.lt,b.lt,b.rt);tri(group.base,a.lt,b.rt,a.rt);used=true}
@@ -7808,11 +7794,8 @@ function buildRoadFurniture(elements,target){
     const near=nearestOnRoute(px,pz); if(!near||near.dist2>30*30) continue;
     items.push({kind,x:px,z:pz,y:near.y}); /* v182 : plus de lignes d'arrêt / cédez-le-passage tirées au sol — le nœud STOP d'une branche voisine était projeté sur la chaussée suivie (grosse ligne blanche en travers) */
   }
-  // Rond-points : marquages cédez-le-passage + panneau triangle à chaque entrée
-  for(const z of roundaboutZones){
-    // 3 entrées simulées autour du cercle
-    for(let k=0;k<3;k++){ const a=k/3*Math.PI*2; const x=z.x+Math.cos(a)*(z.r+1.5), zz=z.z+Math.sin(a)*(z.r+1.5); items.push({kind:'yield', x, z:zz, y:heightAtFallback(x,zz)}); items.push({kind:'yieldMark', x:z.x+Math.cos(a)*(z.r-0.5), z:z.z+Math.sin(a)*(z.r-0.5)}); }
-  }
+  /* v209 : plus de faux panneaux « cédez-le-passage » simulés autour des ronds-points —
+     ils tombaient au milieu de la chaussée et sur les trottoirs. */
   function heightAtFallback(x,z){ const n=nearestOnRoute(x,z); return n?n.y:0; }
   /* v78 : chevrons de virage sur les courbes serrées (extérieur du virage) */
   if(route&&typeof at==='function'){
@@ -7875,7 +7858,7 @@ function buildRoadFurniture(elements,target){
   return items.length;
 }
 function buildRoadNetwork(roadParts,targetWorld){
-  const surface=[],islands=[],laneMarks=[],edgeMarks=[];let drawn=0,roundabouts=0;
+  const surface=[],islands=[],islandKerbs=[],laneMarks=[],edgeMarks=[];let drawn=0,roundabouts=0;
   const junctionZones=routeJunctionZones(); /* v173 : pas de bandes blanches au travers des branches */
   for(const [raw,tags]of roadParts){
     if(raw.length<2||[tags.bridge,tags.tunnel].some(value=>value&&!/^(no|false|0)$/i.test(value)))continue;
@@ -7889,11 +7872,12 @@ function buildRoadNetwork(roadParts,targetWorld){
       const eo=half-.3;if(eo>.5&&!nearJunctionMark(ax,az,junctionZones)&&!nearJunctionMark(bx,bz,junctionZones)&&!markOnRoute(ax,az,bx,bz)){const fxn=-dz/len,fzn=dx/len,fy1=na.y+.075,fy2=nb.y+.075,w=.05;
         for(const s of[-1,1]){const o=s*eo,a1x=ax+fxn*(o-w),a1z=az+fzn*(o-w),a2x=ax+fxn*(o+w),a2z=az+fzn*(o+w),b1x=bx+fxn*(o-w),b1z=bz+fzn*(o-w),b2x=bx+fxn*(o+w),b2z=bz+fzn*(o+w);
           edgeMarks.push(a1x,fy1,a1z,a2x,fy1,a2z,b2x,fy2,b2z,a1x,fy1,a1z,b2x,fy2,b2z,b1x,fy2,b1z);}}}}}
-    if((String(tags.junction||'').toLowerCase()==='roundabout' ||osmRingSignatures.has(osmRingSignature(raw)))&&osmClosed(raw)){const ring=raw.slice(0,-1);if(ring.length>=8){const cx=ring.reduce((sum,p)=>sum+p[0],0)/ring.length,cz=ring.reduce((sum,p)=>sum+p[1],0)/ring.length,near=nearestOnRoute(cx,cz),radius=ring.reduce((sum,p)=>sum+Math.hypot(p[0]-cx,p[1]-cz),0)/ring.length,inner=radius-half*.95;if(near&&near.dist2<190*190&&inner>1){const center=[cx,near.y-.055,cz];for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];islands.push(...center,a[0],near.y-.055,a[1],b[0],near.y-.055,b[1])}roundabouts++}}}
+    if((String(tags.junction||'').toLowerCase()==='roundabout' ||osmRingSignatures.has(osmRingSignature(raw)))&&osmClosed(raw)){const ring=raw.slice(0,-1);if(ring.length>=8){const cx=ring.reduce((sum,p)=>sum+p[0],0)/ring.length,cz=ring.reduce((sum,p)=>sum+p[1],0)/ring.length,near=nearestOnRoute(cx,cz),radius=ring.reduce((sum,p)=>sum+Math.hypot(p[0]-cx,p[1]-cz),0)/ring.length,inner=Math.max(1.8,radius-half-.15);if(near&&near.dist2<190*190&&inner>1){/* v209 : l'îlot s'arrête au bord intérieur de l'anneau (avant, il recouvrait la moitié de la chaussée) et reçoit une bordure claire */const y=near.y+.06,scaled=(p,r)=>{const dx=p[0]-cx,dz=p[1]-cz,l=Math.hypot(dx,dz)||1,s=r/l;return[cx+dx*s,cz+dz*s]};for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],ai=scaled(a,inner),bi=scaled(b,inner),ao=scaled(a,inner+.55),bo=scaled(b,inner+.55);islands.push(cx,y,cz,ai[0],y,ai[1],bi[0],y,bi[1]);islandKerbs.push(ai[0],y+.02,ai[1],bi[0],y+.02,bi[1],bo[0],y+.02,bo[1],ai[0],y+.02,ai[1],bo[0],y+.02,bo[1],ao[0],y+.02,ao[1])}roundabouts++}}}
   }
   addDrapedSurface(targetWorld,surface,0x5e6460,'road',.025);
   addDrapedSurface(targetWorld,laneMarks,0xe8e4cb,'road',.039,false);
   addDrapedSurface(targetWorld,islands,0x789054,'ground',.045);
+  addDrapedSurface(targetWorld,islandKerbs,0xd8d7cd,'ground',.052);
   addDrapedSurface(targetWorld,edgeMarks,0xf2efe4,'road',.039,false);
   return{drawn,roundabouts};
 }
@@ -8288,6 +8272,9 @@ function updateSensorDialog(){
   for(const [id,on] of [['sensorTrainer',!!ctl],['sensorCadence',!!cadSensor],['sensorHeart',!!hr]]){
     const b=$(id);if(!b)continue;b.classList.toggle('on',on);b.textContent=on?'Connecté':'Connecter';
   }
+  /* v209 : sans aucun capteur, « Lancer l'entraînement » est grisé — seul « Lancer sans capteur » reste actif. */
+  const startBtn=$('sensorStart');
+  if(startBtn){const any=sensorList().length>0;startBtn.disabled=!any;startBtn.title=any?'Lancer avec les capteurs connectés':'Connecte un capteur, ou lance sans capteur.';}
 }
 function openSensorDialog(){updateSensorDialog();const d=$('sensorDialog');if(d)d.classList.remove('hide');}
 function closeSensorDialog(){const d=$('sensorDialog');if(d)d.classList.add('hide');}
@@ -8295,7 +8282,7 @@ if($('sensorTrainer'))$('sensorTrainer').onclick=async()=>{await connectTrainer(
 if($('sensorCadence'))$('sensorCadence').onclick=async()=>{await connectCadence();updateSensorDialog();syncSimBar()};
 if($('sensorHeart'))$('sensorHeart').onclick=async()=>{await connectHeart();updateSensorDialog();syncSimBar()};
 if($('sensorSkip'))$('sensorSkip').onclick=()=>{closeSensorDialog();syncSimBar();startRideNow()};
-if($('sensorStart'))$('sensorStart').onclick=()=>{closeSensorDialog();syncSimBar();startRideNow()};
+if($('sensorStart'))$('sensorStart').onclick=()=>{if($('sensorStart').disabled)return;closeSensorDialog();syncSimBar();startRideNow()};
 syncSimBar();
 $('go').onclick=()=>{
   if(!route){toast('Choisis d’abord un parcours.');return;}
