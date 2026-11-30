@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122f34">
 <meta name="description" content="Home trainer 3D personnalisable avec cycliste articulé, posture danseuse, caméra tactile et décor OpenStreetMap.">
-<title>Vélo 3D v210 — viaducs ferroviaires avec rails sur le tablier, pentes bornées</title>
+<title>Vélo 3D v211 — ponts posés sur le relief réel, sol naturel sous les tabliers, pentes réelles préservées</title>
 <style>
 :root{--fg:#f0f6f7;--muted:#a9bec3;--card:rgba(14,31,34,.90);--bd:rgba(206,229,229,.18);--ac:#79dfc5;--acfg:#102d29;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
@@ -1309,10 +1309,24 @@ function terrainSample(mesh,x,z,natural=false){
   const a=atVertex(k),b=atVertex(k+1),c=atVertex(k+ud.nx),d=atVertex(k+ud.nx+1);
   return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
 }
+/* v211 : tronçons où la route elle-même est portée par un pont OSM. Le sol doit y rester naturel
+   sous le tablier — avant, le relief était remblayé jusqu'à la route, donc un viaduc ressemblait à
+   une butte et la rue qui passe dessous disparaissait dans le terrain. */
+function routeBridgeSpanAt(s){
+  for(const sp of window._routeBridgeSpans||[])if(s>=sp.s0-0.5&&s<=sp.s1+0.5)return true;
+  return false;
+}
+function routeBridgeSpansKey(){
+  return (window._routeBridgeSpans||[]).map(sp=>sp.s0.toFixed(1)+':'+sp.s1.toFixed(1)).join(',');
+}
 function terrainRouteProfile(grid,trace){
   const {nx,nz,minX,minZ,w,d,altitudes}=grid,dx=w/(nx-1),dz=d/(nz-1),cell=Math.max(dx,dz);
-  const clearance=cell*1.2+4,blend=Math.max(45,cell*1.25),reach=clearance+blend;
-  const best=new Float32Array(nx*nz).fill(Infinity),heights=new Float32Array(nx*nz);
+  /* v211 : la coupe était large comme la maille (jusqu'à 80 m) et aplatissait tout le quartier au
+     niveau de la route — les remblais de la RN 13 disparaissaient et les ponts semblaient flotter.
+     On borne la largeur : le passage `clear()` garantit toujours que le relief ne couvre pas la
+     chaussée, et les remblais retrouvent leur pente. */
+  const clearance=Math.min(30,cell*1.2+4),blend=Math.max(24,Math.min(48,cell*.6)),reach=clearance+blend;
+  const best=new Float32Array(nx*nz).fill(Infinity),heights=new Float32Array(nx*nz),bestS=new Float32Array(nx*nz);
   const {X,Y,Z,n}=trace;
   for(let segment=0;segment<n;segment++){
     const ax=X[segment],az=Z[segment],bx=X[segment+1],bz=Z[segment+1],vx=bx-ax,vz=bz-az;
@@ -1322,11 +1336,16 @@ function terrainRouteProfile(grid,trace){
     for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){
       const x=minX+i*dx-ax,z=minZ+j*dz-az,t=Math.max(0,Math.min(1,(x*vx+z*vz)*inv));
       const distance=(x-vx*t)**2+(z-vz*t)**2,k=j*nx+i;
-      if(distance<best[k]&&distance<reach*reach){best[k]=distance;heights[k]=Y[segment]+(Y[segment+1]-Y[segment])*t;}
+      if(distance<best[k]&&distance<reach*reach){best[k]=distance;heights[k]=Y[segment]+(Y[segment+1]-Y[segment])*t;bestS[k]=(segment+t)*(trace.step||ST);}
     }
   }
   const result=new Float32Array(altitudes.length);
-  for(let i=0;i<result.length;i++)result[i]=(Number.isFinite(best[i])?terrainRoadHeight(altitudes[i],heights[i],Math.sqrt(best[i]),clearance,blend):altitudes[i])-.12;
+  for(let i=0;i<result.length;i++){
+    if(!Number.isFinite(best[i])){result[i]=altitudes[i]-.12;continue;}
+    /* v211 : sur un pont, on ne remonte jamais le sol vers la chaussée : seul un relief plus haut
+       que le tablier est rabattu (passage en remblai mal cartographié). */
+    result[i]=(routeBridgeSpanAt(bestS[i])?Math.min(altitudes[i],heights[i]-.55):terrainRoadHeight(altitudes[i],heights[i],Math.sqrt(best[i]),clearance,blend))-.12;
+  }
   // Les triangles entre les sommets du maillage ne doivent pas couper la chaussée.
   const cuts=new Float32Array(result.length);
   const clear=(x,y,z)=>{
@@ -1453,6 +1472,7 @@ function updateRouteShoulders(target,terrain){
   for(const side of [-1,1]){
     let previous=null;
     for(let i=0;i<=n;i++){
+      if(routeBridgeSpanAt(i*(route.step||ST))){previous=null;continue;} /* v211 : pas de remblai sous un tablier */
       const a=Math.max(0,i-1),b=Math.min(n,i+1),dx=X[b]-X[a],dz=Z[b]-Z[a],l=Math.hypot(dx,dz)||1,nx=-dz/l*side,nz=dx/l*side;
       const x=X[i]+nx*8,z=Z[i]+nz*8,baseGround=terrainSample(terrain,x,z);
       const patchedGround=terrain.userData.aspinRoadBed?.sample(x,z);
@@ -1474,6 +1494,8 @@ function terrainDrapeHeight(mesh,x,z,kind,offset){
   if(kind!=='road')return ground+offset;
   const near=nearestOnRoute(x,z,10);
   if(!near)return ground+offset;
+  /* v211 : sous un pont, une rue ou un chemin garde le sol — il n'est plus soulevé au tablier. */
+  if(routeBridgeSpanAt(near.distance))return ground+offset;
   const mix=Math.max(0,1-Math.max(0,Math.sqrt(near.dist2)-4)/6);
   return ground+offset+(near.y-.05-ground)*mix;
 }
@@ -1500,13 +1522,14 @@ function scheduleTerrainAlignment(target){
   const valid=()=>world===target&&target.userData.terrainRevision===revision;
   requestAnimationFrame(()=>{
     if(!valid())return;
-    if(mesh.userData.alignedRoute!==route){
+    const bridgeKey=routeBridgeSpansKey(); /* v211 : les ponts OSM arrivent après le relief — on recale le sol quand ils sont connus */
+    if(mesh.userData.alignedRoute!==route||mesh.userData.alignedBridgeKey!==bridgeKey){
       const next=terrainRouteProfile(mesh.userData.ground,route),pos=mesh.geometry.attributes.position;
       for(let i=0;i<next.length;i++)pos.setY(i,next[i]);
       pos.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingSphere();
-      mesh.userData.alignedRoute=route;
+      mesh.userData.alignedRoute=route;mesh.userData.alignedBridgeKey=bridgeKey;
     }
-    if(target.userData.shoulderRoute!==route){updateAspinRoadBed(mesh);updateRouteShoulders(target,mesh);target.userData.shoulderRoute=route;}
+    if(target.userData.shoulderRoute!==route||target.userData.shoulderBridgeKey!==bridgeKey){updateAspinRoadBed(mesh);updateRouteShoulders(target,mesh);target.userData.shoulderRoute=route;target.userData.shoulderBridgeKey=bridgeKey;}
     const layers=target.userData.terrainLayers||[];
     let index=0,vertex=0;
     const drape=()=>{
@@ -1545,8 +1568,10 @@ async function buildTerrain(target){
   const work=(async()=>{
     let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
     for(let i=0;i<=currentRoute.n;i++){minX=Math.min(minX,currentRoute.X[i]);maxX=Math.max(maxX,currentRoute.X[i]);minZ=Math.min(minZ,currentRoute.Z[i]);maxZ=Math.max(maxZ,currentRoute.Z[i])}
-    const margin=5000;minX-=margin;maxX+=margin;minZ-=margin;maxZ+=margin;
-    const w=maxX-minX,d=maxZ-minZ,cell=Math.max(w,d)/192,nx=Math.max(4,Math.round(w/cell)+1),nz=Math.max(4,Math.round(d/cell)+1);
+    /* v211 : grille plus fine autour du parcours (maille ~24 m sur un parcours de 2 km, contre 63 m
+       avant) — un passage sous un pont ou un talus tient enfin dans le relief. */
+    const margin=2500;minX-=margin;maxX+=margin;minZ-=margin;maxZ+=margin;
+    const w=maxX-minX,d=maxZ-minZ,cell=Math.max(w,d)/288,nx=Math.max(4,Math.round(w/cell)+1),nz=Math.max(4,Math.round(d/cell)+1);
     let zoom=12,bounds;
     do{const a=terrainTileXY(projection.la-minZ/projection.kz,projection.lo+minX/projection.kx,zoom),b=terrainTileXY(projection.la-maxZ/projection.kz,projection.lo+maxX/projection.kx,zoom);bounds={x0:Math.floor(a[0]),x1:Math.floor(b[0]),y0:Math.floor(a[1]),y1:Math.floor(b[1])};if((bounds.x1-bounds.x0+1)*(bounds.y1-bounds.y0+1)<=25||zoom<=5)break;zoom--}while(true);
     const tiles=new Map(),jobs=[];
@@ -1593,7 +1618,7 @@ async function buildTerrain(target){
     }
     geo.setAttribute('color',new THREE.BufferAttribute(colours,3));geo.computeBoundingSphere();
     const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,map:terrainTexture(),side:THREE.FrontSide}));mesh.receiveShadow=true; /* v206 : le dessous du relief n'est plus dessiné (fini les plaques vertes dans le ciel) */
-    mesh.userData.ground=ground;mesh.userData.elevColors=colours.slice();mesh.userData.demLoaded=tiles.size>0;mesh.userData.alignedRoute=route;
+    mesh.userData.ground=ground;mesh.userData.elevColors=colours.slice();mesh.userData.demLoaded=tiles.size>0;mesh.userData.alignedRoute=route;mesh.userData.alignedBridgeKey=routeBridgeSpansKey();
     target.add(mesh);window._terrain=mesh;if(target.userData.base)target.userData.base.visible=false;
     scheduleTerrainAlignment(target);
     target.userData.terrainReady=true;document.getElementById('c').setAttribute('data-terrain-ready',tiles.size?'dem':'fallback');
@@ -4918,12 +4943,19 @@ function sampleRoute(raw){
   for(let i=0;i<=n;i++){const d=i*step;while(j<filtered.length-2&&L[j+1]<d)j++;const a=filtered[j],b=filtered[j+1],f=(d-L[j])/((L[j+1]-L[j])||1);X.push(a.x+(b.x-a.x)*f);Y.push(a.y+(b.y-a.y)*f);Z.push(a.z+(b.z-a.z)*f)}
   const estimated=filtered.some(p=>p.estimated);
   smoothRouteAltitude(Y,step,estimated?145:34);sm(X,2,true);sm(Z,2,true);
-  /* v210 : borne les pentes à 22 %. Un échantillon d'altitude pris sur un tablier, un remblai ou
-     un pont ferroviaire faisait plonger la route à 38 % — le parcours passait alors sous le décor. */
-  const maxRise=step*.22;
+  /* v211 : on ne rabote plus toutes les pentes à 22 % — une vraie montée raide garde son profil.
+     Seule une marche isolée du relief (un échantillon tombé sur un tablier ou un remblai) est
+     ramenée à 22 % ; une pente tenue sur 40 m est une route et n'est bornée qu'à 25 %, seuil
+     qu'aucune route goudronnée française n'atteint. */
+  const maxRise=step*.22,hardRise=step*.25,wide=Math.max(2,Math.round(40/step)),src=Y.slice();
+  const limited=(d,i)=>{
+    if(Math.abs(d)<=maxRise)return d;
+    const a=Math.max(0,i-wide),b=Math.min(n,i+wide),sustained=Math.abs((src[b]-src[a])/((b-a)*step||1));
+    return Math.sign(d)*(sustained<=.22?maxRise:Math.min(Math.abs(d),hardRise));
+  };
   for(let pass=0;pass<2;pass++){
-    for(let i=1;i<=n;i++){const d=Y[i]-Y[i-1];Y[i]=Y[i-1]+Math.max(-maxRise,Math.min(maxRise,d));}
-    for(let i=n-1;i>=0;i--){const d=Y[i]-Y[i+1];Y[i]=Y[i+1]+Math.max(-maxRise,Math.min(maxRise,d));}
+    for(let i=1;i<=n;i++)Y[i]=Y[i-1]+limited(Y[i]-Y[i-1],i);
+    for(let i=n-1;i>=0;i--)Y[i]=Y[i+1]+limited(Y[i]-Y[i+1],i);
   }
   const span=Math.max(1,Math.round(25/step));
   const G=Y.map((_,i)=>{const a=Math.max(0,i-span),b=Math.min(n,i+span);return (Y[b]-Y[a])/((b-a)*step);});
@@ -4931,7 +4963,7 @@ function sampleRoute(raw){
 }
 function build(raw){
   const next=sampleRoute(raw),{Y}=next;
-  const generation=++osmTok,keepSettlement=!!(window._freeNavigation&&window._freeNavigation.active&&window._freeNavigation.preserveSettlement);resetSceneryData();resetMapState(keepSettlement);cameraState.ready=false;
+  const generation=++osmTok,keepSettlement=!!(window._freeNavigation&&window._freeNavigation.active&&window._freeNavigation.preserveSettlement);resetSceneryData();window._routeBridgeSpans=[];window._bridgeDecks=[];resetMapState(keepSettlement);cameraState.ready=false;
   route=next;window._rideDir=1;window._uTurn=null;let _gain=0;for(let i=1;i<Y.length;i++)_gain+=Math.max(0,Y[i]-Y[i-1]);window._routeGain=_gain;s=0;v=0;totalDistance=0;running=false;makeWorld();place(true);drawMiniMap(performance.now(),true);
   $('pause').textContent='Pause';
   if(proj){
@@ -6896,7 +6928,7 @@ function buildBridges(spans,overpasses,targetWorld){
   /* viaducs : routes/voies taguées bridge qui enjambent la route suivie — v131 : ponts plus hauts (4,2 m) et reliés à leur route par des rampes des deux côtés */
   for(const [raw,tags] of overpasses||[]){
     if(tags.railway)continue; /* v210 : les tabliers ferroviaires sont construits plus bas, avec leurs rails */
-    const w=tags.railway?2.3:osmRoadWidth(tags),lift=(tags.railway?8.4:7.2)+Math.max(0,(Number(tags.layer)||1)-1)*1.7; /* v203 : viaducs plus hauts — la route passe nettement dessous */
+    const w=tags.railway?2.3:osmRoadWidth(tags);
     const pts=osmSampleLine(raw,5),centres=[];
     /* v157 : on ne garde que les ponts qui croisent réellement la route suivie */
     let cross=null;
@@ -6905,44 +6937,87 @@ function buildBridges(spans,overpasses,targetWorld){
         const ex=b[0]-a[0],ez=b[1]-a[1],den=ex*dz2-ez*dx2;if(Math.abs(den)<1e-6)continue;const t=((cx-a[0])*dz2-(cz-a[1])*dx2)/den,u=((cx-a[0])*ez-(cz-a[1])*ex)/den;
         if(t>=0&&t<=1&&u>=0&&u<=1){cross={i,y:route.Y[j]+(route.Y[j+1]-route.Y[j])*u};break;}}}
     if(!cross)continue;
-    for(let k=0;k<pts.length;k++){const p=pts[k],dd=Math.hypot(p[0]-pts[cross.i][0],p[1]-pts[cross.i][1]);centres.push(dd>45?null:{x:p[0],z:p[1],y:cross.y+lift});}
+    /* v211 : la hauteur du tablier se mesure sur le terrain, plus sur l'altitude de la route suivie.
+       La RN 13 est en remblai de 6 à 8 m : un tablier posé à « route + 7,2 m » se retrouvait sous le
+       remblai, et le relief recouvrait la chaussée. On prend le point haut de l'ouvrage (ses culées)
+       et on garantit 5,6 m de tirant d'air au-dessus du parcours. */
+    const groundAt=(x,z)=>{const g=terrainSample(window._terrain,x,z,true);if(Number.isFinite(g))return g;const n=nearestOnRoute(x,z);return n&&Number.isFinite(n.y)?n.y:0;};
+    const cx0=pts[cross.i][0],cz0=pts[cross.i][1];
+    let approach=-Infinity;
+    for(const p of pts){const dd=Math.hypot(p[0]-cx0,p[1]-cz0);if(dd>=34&&dd<=120){const g=groundAt(p[0],p[1]);if(Number.isFinite(g))approach=Math.max(approach,g);}}
+    const deckY=Math.max(cross.y+5.6,Number.isFinite(approach)?approach+.25:cross.y+5.6)+Math.max(0,(Number(tags.layer)||1)-1)*1.7;
+    for(let k=0;k<pts.length;k++){const p=pts[k],dd=Math.hypot(p[0]-cx0,p[1]-cz0);centres.push(dd>60?null:{x:p[0],z:p[1],y:deckY});}
     if(centres.filter(Boolean).length<2)continue;
+    window._bridgeDecks=(window._bridgeDecks||[]).concat([{x:cx0,z:cz0,y:deckY,w}]);
     const firstC=centres.findIndex(Boolean),lastC=centres.length-1-[...centres].reverse().findIndex(Boolean);
     /* rampes d'accès : on extrapole chaque extrémité en descendant vers le sol (~9 %) pour relier le viaduc à sa route */
     const ramp=(fromIdx,dir)=>{
       const a=pts[Math.max(0,Math.min(pts.length-1,fromIdx))],b=pts[Math.max(0,Math.min(pts.length-1,fromIdx+dir*2))];
       let dx=a[0]-b[0],dz=a[1]-b[1],l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;dir=1; /* v157 : rampe vers l'extérieur */
-      const out=[],p0=pts[fromIdx],y0=centres[fromIdx]?centres[fromIdx].y:lift;
-      for(let d=4;d<=90;d+=4){
-        const x=p0[0]+dx*d*dir,z=p0[1]+dz*d*dir,near=nearestOnRoute(x,z);if(!near||near.dist2<10*10)break; /* v157 */
-        const ground=near.y+.05,y2=Math.max(ground,y0-0.09*d);
+      const out=[],p0=pts[fromIdx],y0=Number.isFinite(deckY)?deckY:(centres[fromIdx]?centres[fromIdx].y:cross.y+5.6);
+      for(let d=8;d<=110;d+=4){
+        const x=p0[0]+dx*d*dir,z=p0[1]+dz*d*dir,near=nearestOnRoute(x,z);if(!near||near.dist2<6*6)break; /* v211 : la rampe longe la route sans la couvrir */
+        const g0=groundAt(x,z),ground=Number.isFinite(g0)?g0+.05:near.y+.05,y2=Math.max(ground,y0-0.095*d);
         out.push({x,z,y:y2});
         if(y2<=ground+.01)break;
       }
       return out;
     };
     const all=[...ramp(firstC,-1).reverse(),...centres.filter(Boolean),...ramp(lastC,1)];
-    const surf=[],rail=[];
+    const surf=[],surfSide=[],rail=[],embank=[];
     for(let i=1;i<all.length;i++){
       const a=all[i-1],b=all[i];
       const prev=all[Math.max(0,i-2)],next=all[Math.min(all.length-1,i+1)],dx=next.x-prev.x,dz=next.z-prev.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;
       quad(surf,[a.x+nx*w,a.y,a.z+nz*w],[a.x-nx*w,a.y,a.z-nz*w],[b.x-nx*w,b.y,b.z-nz*w],[b.x+nx*w,b.y,b.z+nz*w]);
+      /* v211 : joues et dessous du tablier — la route qui passe dessous voit une vraie dalle, plus un
+         ruban invisible par en dessous. */
       for(const side of[-1,1]){
+        quad(surfSide,[a.x+nx*w*side,a.y,a.z+nz*w*side],[a.x+nx*w*side,a.y-.55,a.z+nz*w*side],[b.x+nx*w*side,b.y-.55,b.z+nz*w*side],[b.x+nx*w*side,b.y,b.z+nz*w*side]);
         quad(rail,[a.x+nx*w*side,a.y,a.z+nz*w*side],[a.x+nx*w*side,a.y+1.0,a.z+nz*w*side],[b.x+nx*w*side,b.y+1.0,b.z+nz*w*side],[b.x+nx*w*side,b.y,b.z+nz*w*side]);
       }
+      /* v211 : les rampes d'accès reçoivent leurs talus — un pont ne relie plus deux buttes par un
+         ruban posé dans le vide. Rien n'est remblayé au-dessus de la chaussée suivie. */
+      const nearA=nearestOnRoute(a.x,a.z),nearB=nearestOnRoute(b.x,b.z);
+      const overRoute=(nearA&&nearA.dist2<15*15)||(nearB&&nearB.dist2<15*15);
+      if(!overRoute&&a.y>groundAt(a.x,a.z)+1.0){
+        for(const side of[-1,1]){
+          const ax=a.x+nx*w*side,az=a.z+nz*w*side,bx=b.x+nx*w*side,bz=b.z+nz*w*side;
+          quad(embank,[ax,a.y-.08,az],[ax,groundAt(ax,az)-.35,az],[bx,groundAt(bx,bz)-.35,bz],[bx,b.y-.08,bz]);
+        }
+      }
+    }
+    if(embank.length){
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(embank,3));g.computeVertexNormals();
+      const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x8b8570,side:THREE.DoubleSide}));m.receiveShadow=true;targetWorld.add(m);
+    }
+    /* v211 : culées de pierre sous chaque extrémité du tablier, sauf si elle tombe dans la chaussée */
+    for(const endIndex of [firstC,lastC]){
+      const c=centres[endIndex];if(!c)continue;
+      const atRoad=nearestOnRoute(c.x,c.z);if(atRoad&&atRoad.dist2<9*9)continue;
+      const h=Math.max(.9,c.y-groundAt(c.x,c.z));
+      const abut=new THREE.Mesh(new THREE.BoxGeometry(w*2+1.5,h,1.7),pillarMat);
+      abut.position.set(c.x,c.y-h/2-.35,c.z);
+      abut.rotation.y=Math.atan2(c.x-pts[cross.i][0],c.z-pts[cross.i][1]);
+      abut.castShadow=true;targetWorld.add(abut);
     }
     if(surf.length){
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(surf,3));g.computeVertexNormals();
-      const m=new THREE.Mesh(g,deckMat);m.castShadow=true;targetWorld.add(m);count++;
+      const surfMat=deckMat.clone();surfMat.side=THREE.DoubleSide; /* v211 : le dessous du tablier est visible depuis la route */
+      const m=new THREE.Mesh(g,surfMat);m.castShadow=true;targetWorld.add(m);count++;
+    }
+    if(surfSide.length){
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(surfSide,3));g.computeVertexNormals();
+      const sideMat=deckMat.clone();sideMat.side=THREE.DoubleSide;
+      targetWorld.add(new THREE.Mesh(g,sideMat));
     }
     if(rail.length){
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(rail,3));g.computeVertexNormals();
       targetWorld.add(new THREE.Mesh(g,railMat));
     }
-    /* piles sous le tablier et les rampes, partout où il domine le sol */
+    /* piles sous le tablier et les rampes, jusqu'au sol naturel — jamais dans l'emprise de la chaussée */
     for(let i=1;i<all.length;i++){
-      const c=all[i],near=nearestOnRoute(c.x,c.z);if(!near)continue;
-      const h=c.y-near.y;
+      const c=all[i],near=nearestOnRoute(c.x,c.z);if(!near||near.dist2<8*8)continue;
+      const base=groundAt(c.x,c.z),h=c.y-base;
       if(h>1.6&&i%2===0){const pile=new THREE.Mesh(new THREE.BoxGeometry(.8,h+.6,.8),pillarMat);pile.position.set(c.x,c.y-(h+.6)/2+.1,c.z);pile.castShadow=true;targetWorld.add(pile);}
     }
   }
@@ -6994,6 +7069,35 @@ function buildBridges(spans,overpasses,targetWorld){
   return count;
 }
 
+/* v211 : contrôle de dégagement du parcours chargé. Repère le relief qui passe au-dessus de la
+   chaussée, les tabliers trop bas et les pentes anormalement raides. À lancer depuis la console
+   après le chargement du décor : __veloAudit(). */
+function auditRouteClearance(){
+  const out={length:route?route.len:0,step:0,samples:0,terrain:[],decks:[],steep:[],maxGrade:0,ok:true};
+  if(!route)return out;
+  const step=Math.max(3,route.step*2);out.step=step;
+  for(let s=0;s<=route.len;s+=step){
+    const p=at(s),a=at(Math.max(0,s-1)),b=at(Math.min(route.len,s+1));
+    const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;
+    out.samples++;
+    let over=-Infinity;
+    for(const off of [-3.1,0,3.1]){
+      const g=terrainSample(window._terrain,p[0]+nx*off,p[2]+nz*off);
+      if(Number.isFinite(g))over=Math.max(over,g-p[1]);
+    }
+    if(over>.6)out.terrain.push({s:Math.round(s),over:+over.toFixed(2)});
+    const grade=Math.abs(p[3]||0);out.maxGrade=Math.max(out.maxGrade,grade);
+    if(grade>.22)out.steep.push({s:Math.round(s),grade:+(grade*100).toFixed(1)});
+  }
+  for(const d of window._bridgeDecks||[]){
+    const near=nearestOnRoute(d.x,d.z,90);
+    if(near&&d.y-0.34<near.y+5.2)out.decks.push({s:Math.round(near.distance),clear:+(d.y-0.34-near.y).toFixed(2)});
+  }
+  out.ok=!out.terrain.length&&!out.decks.length;
+  if(!out.ok)console.warn('[dégagement] '+out.terrain.length+' point(s) de relief au-dessus de la chaussée, '+out.decks.length+' tablier(s) sous 5,2 m',out);
+  return out;
+}
+if(typeof window!=='undefined')window.__veloAudit=auditRouteClearance;
 /* v133 : passages à niveau — barrières animées + feux clignotants + train occasionnel quand la route croise une voie ferrée */
 function findRailwayCrossings(railways){
   if(!route)return[];
@@ -7085,10 +7189,13 @@ function buildTunnels(tunnelWays,targetWorld){
   const spans=[];
   for(const [pts] of tunnelWays||[]){
     if(!pts||pts.length<2)continue;
-    const ds=[];
-    for(const p of osmSampleLine(pts,6)){const near=nearestOnRoute(p[0],p[1]);if(near&&near.dist2<=6*6)ds.push(near.distance);}
-    if(ds.length<2)continue;
-    spans.push({s0:Math.max(0,Math.min.apply(null,ds)-3),s1:Math.min(route.len,Math.max.apply(null,ds)+3)});
+    /* v211 : on ne perce une voûte que si la route suit vraiment le tunnel sur une portion continue.
+       Avant, un chemin en tunnel passant sous la route déclenchait une fausse voûte au-dessus du
+       cycliste. */
+    let run=[];
+    const flush=()=>{if(run.length>=3)spans.push({s0:Math.max(0,Math.min.apply(null,run)-3),s1:Math.min(route.len,Math.max.apply(null,run)+3)});run=[];};
+    for(const p of osmSampleLine(pts,6)){const near=nearestOnRoute(p[0],p[1]);if(near&&near.dist2<=6*6)run.push(near.distance);else flush();}
+    flush();
   }
   if(!spans.length)return 0;
   const mat=new THREE.MeshLambertMaterial({color:0x1e1e22,side:THREE.DoubleSide});
@@ -7277,6 +7384,7 @@ function applyOSM(elements,targetWorld,incremental){
   const target=targetWorld||world;
   if(!target||!route)return{b:0,w:0,t:0,h:0,r:0,c:0};
   if(!incremental)resetSceneryData(); /* v208 : en roulant, on ajoute sans effacer le décor déjà posé */
+  if(!incremental)window._bridgeDecks=[]; /* v211 : tabliers construits pour le parcours courant */
   const buildingsList=[],waters=[],forests=[],roads=[],hedgeList=[],treeRows=[],treeNodes=[],residentialAreas=[],localities=[],landmarks=[],waterways=[],bridgeWays=[],railways=[],tunnelWays=[],farmlandList=[],mountainPasses=[],peaks=[],parkingList=[],powerLines=[],powerPoles=[],streetLamps=[]; /* v156 */
   for(const element of elements||[]){
     const tags=element.tags||{},points=osmElementPoints(element);
@@ -7374,15 +7482,27 @@ function applyOSM(elements,targetWorld,incremental){
   for(const [pts,tags] of bridgeWays){
     if(!pts||pts.length<2)continue;
     const sVals=[];
-    for(const p of osmSampleLine(pts,6)){const near=nearestOnRoute(p[0],p[1]);if(near&&near.dist2<=190*190)sVals.push({d:near.distance,on:near.dist2<=4*4});}
+    for(const p of osmSampleLine(pts,6)){const near=nearestOnRoute(p[0],p[1]);if(near&&near.dist2<=190*190)sVals.push({d:near.distance,on:near.dist2<=4.5*4.5});}
     if(!sVals.length)continue;
-    const on=sVals.filter(v=>v.on);
-    if(on.length>sVals.length*.5){const ds=on.map(v=>v.d);bridgeSpans.push({s0:Math.max(0,Math.min.apply(null,ds)-3),s1:Math.min(route.len,Math.max.apply(null,ds)+3)});}
-    else bridgeOverpasses.push([pts,tags]);
+    /* v211 : un pont appartient au parcours dès qu'une portion continue de 15 m le suit. Avant, il
+       fallait que la moitié du way soit sur la route : un pont suivi puis quitté, ou un way OSM
+       long, repassait en viaduc construit au-dessus du cycliste. */
+    let run=[],bestRun=null;
+    for(const v of sVals){
+      if(v.on)run.push(v.d);
+      else{if(run.length&&(!bestRun||run.length>bestRun.length))bestRun=run;run=[];}
+    }
+    if(run.length&&(!bestRun||run.length>bestRun.length))bestRun=run;
+    if(bestRun&&bestRun.length>=3){
+      const ds=bestRun;
+      bridgeSpans.push({s0:Math.max(0,Math.min.apply(null,ds)-3),s1:Math.min(route.len,Math.max.apply(null,ds)+3)});
+    }else bridgeOverpasses.push([pts,tags]);
   }
   bridgeSpans.sort((a,b)=>a.s0-b.s0);
   const mergedSpans=[];
   for(const sp of bridgeSpans){const last=mergedSpans[mergedSpans.length-1];if(last&&sp.s0<=last.s1+5)last.s1=Math.max(last.s1,sp.s1);else mergedSpans.push({s0:sp.s0,s1:sp.s1});}
+  /* v211 : le sol doit savoir où le parcours est sur un pont avant d'être recalé. */
+  window._routeBridgeSpans=incremental?((window._routeBridgeSpans||[]).concat(mergedSpans)):mergedSpans;
   /* v210 : plan des viaducs ferroviaires (tablier + rails partagent la même hauteur) */
   const railPlan=railViaductPlan(bridgeOverpasses,route);
   window._railViaducts=incremental?((window._railViaducts||[]).concat(railPlan)):railPlan;
@@ -7961,7 +8081,7 @@ function buildRoadNetwork(roadParts,targetWorld){
     for(let i=1;i<centres.length;i++){const a=centres[i-1],b=centres[i];if(!a||!b)continue;const prev=centres[Math.max(0,i-2)]||a,next=centres[Math.min(centres.length-1,i+1)]||b,dx=next.x-prev.x,dz=next.z-prev.z,length=Math.hypot(dx,dz)||1,nx=-dz/length,nz=dx/length,al=[a.x+nx*half,a.y,a.z+nz*half],ar=[a.x-nx*half,a.y,a.z-nz*half],bl=[b.x+nx*half,b.y,b.z+nz*half],br=[b.x-nx*half,b.y,b.z-nz*half];surface.push(...al,...ar,...br,...al,...br,...bl);used=true}
     if(used)drawn++;
     const roadType=String(tags.highway||'').toLowerCase(),major=/^(trunk|primary|secondary)$/.test(roadType)||Number(tags.lanes)>=2;
-    if(major){const continuous=/^(trunk|primary)$/.test(roadType);for(let ri=1;ri<raw.length;ri++){const a=raw[ri-1],b=raw[ri],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.2)continue;const dash=continuous?len:2.8,gap=continuous?0:2.7;for(let d=0;d<len;d+=dash+gap){const e=Math.min(len,d+dash),ax=a[0]+dx*d/len,az=a[1]+dz*d/len,bx=a[0]+dx*e/len,bz=a[1]+dz*e/len,na=nearestOnRoute(ax,az),nb=nearestOnRoute(bx,bz);if(!na||!nb||na.dist2>190*190||nb.dist2>190*190)continue;const nx=-dz/len*.055,nz=dx/len*.055,y1=na.y+.075,y2=nb.y+.075;if(nearJunctionMark(ax,az,junctionZones)||nearJunctionMark(bx,bz,junctionZones)||markOnRoute(ax,az,bx,bz))continue;laneMarks.push(ax+nx,y1,az+nz,ax-nx,y1,az-nz,bx-nx,y2,bz-nz,ax+nx,y1,az+nz,bx-nx,y2,bz-nz,bx+nx,y2,bz+nz);
+    if(major){const continuous=/^(trunk|primary)$/.test(roadType);for(let ri=1;ri<raw.length;ri++){const a=raw[ri-1],b=raw[ri],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.2)continue;const dash=continuous?len:2.8,gap=continuous?0:2.7;for(let d=0;d<len;d+=dash+gap){        const e=Math.min(len,d+dash),ax=a[0]+dx*d/len,az=a[1]+dz*d/len,bx=a[0]+dx*e/len,bz=a[1]+dz*e/len,na=nearestOnRoute(ax,az),nb=nearestOnRoute(bx,bz);if(!na||!nb||na.dist2>190*190||nb.dist2>190*190)continue;const nx=-dz/len*.055,nz=dx/len*.055,y1=na.y+.075,y2=nb.y+.075;if(nearJunctionMark(ax,az,junctionZones)||nearJunctionMark(bx,bz,junctionZones)||markOnRoute(ax,az,bx,bz))continue;laneMarks.push(ax+nx,y1,az+nz,ax-nx,y1,az-nz,bx-nx,y2,bz-nz,ax+nx,y1,az+nz,bx-nx,y2,bz-nz,bx+nx,y2,bz+nz);
       /* v135 : lignes de rive continues sur les grands axes — deux fines lignes près des bords, PAS une bande pleine largeur */
       const eo=half-.3;if(eo>.5&&!nearJunctionMark(ax,az,junctionZones)&&!nearJunctionMark(bx,bz,junctionZones)&&!markOnRoute(ax,az,bx,bz)){const fxn=-dz/len,fzn=dx/len,fy1=na.y+.075,fy2=nb.y+.075,w=.05;
         for(const s of[-1,1]){const o=s*eo,a1x=ax+fxn*(o-w),a1z=az+fzn*(o-w),a2x=ax+fxn*(o+w),a2z=az+fzn*(o+w),b1x=bx+fxn*(o-w),b1z=bz+fzn*(o-w),b2x=bx+fxn*(o+w),b2z=bz+fzn*(o+w);
