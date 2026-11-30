@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122f34">
 <meta name="description" content="Home trainer 3D personnalisable avec cycliste articulé, posture danseuse, caméra tactile et décor OpenStreetMap.">
-<title>Vélo 3D v211 — ponts posés sur le relief réel, sol naturel sous les tabliers, pentes réelles préservées</title>
+<title>Vélo 3D v212 — décor écarté de la chaussée : églises orientées sur leur empreinte, croix et bornes hors de la route</title>
 <style>
 :root{--fg:#f0f6f7;--muted:#a9bec3;--card:rgba(14,31,34,.90);--bd:rgba(206,229,229,.18);--ac:#79dfc5;--acfg:#102d29;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
@@ -5548,6 +5548,18 @@ function osmRouteIndex(){
 }
 
 /* Returns the closest route projection, including interpolated elevation and local +Z tangent. */
+/* v212 : aucun objet de décor planté dans la chaussée. Si un point d'implantation tombe à moins de
+   `clear` mètres de l'axe, on l'écarte perpendiculairement juste ce qu'il faut (bornes, croix…). */
+function pushOffRoad(x,z,clear){
+  const near=nearestOnRoute(x,z,clear+60);
+  if(!near)return[x,z];
+  const d=Math.sqrt(near.dist2);
+  if(d>=clear)return[x,z];
+  let dx=x-near.x,dz=z-near.z,l=Math.hypot(dx,dz);
+  if(l<.01){dx=-near.tz;dz=near.tx;l=Math.hypot(dx,dz)||1;}
+  const f=(clear-d)/l;
+  return[x+dx*f,z+dz*f];
+}
 function nearestOnRoute(x,z,maxDistance=Infinity){
   const index=osmRouteIndex();
   if(!index||!route||route.n<1)return null;
@@ -6708,8 +6720,22 @@ function buildEiffelTower(requestedHeight){
   return G;
 }
 function buildOSMLandmarks(items,targetWorld){let count=0,eiffelSpots=[];const matChurch=new THREE.MeshStandardMaterial({color:0xe7deca,roughness:.9}),matRoof=new THREE.MeshStandardMaterial({color:0x76504a,roughness:.9}),matStone=new THREE.MeshStandardMaterial({color:0xaaa99f,roughness:.85}),matDark=new THREE.MeshStandardMaterial({color:0x51483b,roughness:.9});for(const item of (items||[]).slice(0,420)){const pts=item.points;if(!pts||!pts.length)continue;let x=0,z=0;for(const p of pts){x+=p[0];z+=p[1]}x/=pts.length;z/=pts.length;const capK=item.kind==='stadium'?650:item.kind==='church'?480:350; /* v161 : stades visibles de plus loin · v200 : les grandes églises se voient de plus loin */const near=nearestOnRoute(x,z);if(!near||near.dist2>capK*capK)continue;const g=new THREE.Group();
+/* v212 : un monument prend l'orientation et l'emprise de son empreinte OSM et ne mord plus sur la
+   chaussée. Avant, l'église était une boîte nord-sud de 34 m centrée sur son point moyen : à Arreau
+   elle traversait la route et on roulait sous la nef. */
+let footLen=0,footWide=0,landmarkYaw=0,footNear=Infinity;
+if(pts.length>1){
+  let lx=0,lz=0,ll=0;
+  for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length]||a,ex=b[0]-a[0],ez=b[1]-a[1],l=Math.hypot(ex,ez);if(l>ll){ll=l;lx=ex;lz=ez;}}
+  if(ll>1){landmarkYaw=Math.atan2(lx,lz);const ux=lx/ll,uz=lz/ll;let minA=Infinity,maxA=-Infinity,minB=Infinity,maxB=-Infinity;
+    for(const p of pts){const ax=p[0]-x,az=p[1]-z,a=ax*ux+az*uz,b=-ax*uz+az*ux;minA=Math.min(minA,a);maxA=Math.max(maxA,a);minB=Math.min(minB,b);maxB=Math.max(maxB,b);}
+    footLen=maxA-minA;footWide=maxB-minB;}
+  for(const p of pts){const n2=nearestOnRoute(p[0],p[1],90);if(n2){const dd=Math.sqrt(n2.dist2);if(dd<footNear)footNear=dd;}}
+}
+if(item.kind==='church'&&Number.isFinite(footNear)&&footNear<5.6){const n2=nearestOnRoute(x,z,120);if(n2){const shift=Math.min(9,5.6-footNear);let ox=x-n2.x,oz=z-n2.z,ol=Math.hypot(ox,oz);if(ol<.5){ox=-n2.tz;oz=n2.tx;ol=Math.hypot(ox,oz)||1;}x+=ox/ol*shift;z+=oz/ol*shift;}}
 const _ground=terrainSample(window._terrain,x,z); /* v188 : les monuments suivent le relief du lieu */
-g.position.set(x,Number.isFinite(_ground)?_ground-.05:near.y-.03,z);const seed=Math.abs(osmNoise(x*2.3,z*3.1));if(item.kind==='church'){const w=14+seed*6,d=24+seed*10,h=13+seed*5,roofH=7+seed*2; /* v200 : églises nettement plus grandes — vraie nef de village, clocher haut */const nave=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),matChurch);nave.position.y=h/2;g.add(nave);const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.74,roofH,4),matRoof);roof.rotation.y=Math.PI/4;roof.position.set(0,h+roofH/2-.3,d*.02);g.add(roof);const tower=new THREE.Mesh(new THREE.BoxGeometry(4.6,18,4.6),matChurch);tower.position.set(0,9,d*.42);g.add(tower);const spire=new THREE.Mesh(new THREE.ConeGeometry(3.4,9.5,8),matRoof);spire.position.set(0,22.75,d*.42);g.add(spire);const crossV=new THREE.Mesh(new THREE.BoxGeometry(.3,2.4,.24),matDark);crossV.position.set(0,28.7,d*.42);g.add(crossV);const crossH=new THREE.Mesh(new THREE.BoxGeometry(1.7,.32,.24),matDark);crossH.position.set(0,28.9,d*.42);g.add(crossH);const door=new THREE.Mesh(new THREE.BoxGeometry(2.4,5.2,.2),matDark);door.position.set(0,2.6,d/2+.08);g.add(door);const found=new THREE.Mesh(new THREE.BoxGeometry(w+2.2,6,d+2.2),matStone);found.position.y=-2.6;g.add(found); /* v188 : soubassement enterré — l'église tient sur la pente */for(const sideX of [-w/2-.02,w/2+.02])for(let k=-1;k<=1;k++){const win=new THREE.Mesh(new THREE.BoxGeometry(.16,4.6,2.2),matDark);win.position.set(sideX,h*.45,k*d*.26);g.add(win);}}
+g.position.set(x,Number.isFinite(_ground)?_ground-.05:near.y-.03,z);g.rotation.y=item.kind==='church'?landmarkYaw:0;
+const seed=Math.abs(osmNoise(x*2.3,z*3.1));if(item.kind==='church'){const w=Math.max(6,Math.min(19,footWide>.5?footWide*.94:14+seed*6)),d=Math.max(9,Math.min(33,footLen>.5?footLen*.94:24+seed*10)),h=13+seed*5,roofH=7+seed*2; /* v200 : églises nettement plus grandes — vraie nef de village, clocher haut */const nave=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),matChurch);nave.position.y=h/2;g.add(nave);const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.74,roofH,4),matRoof);roof.rotation.y=Math.PI/4;roof.position.set(0,h+roofH/2-.3,d*.02);g.add(roof);const tower=new THREE.Mesh(new THREE.BoxGeometry(4.6,18,4.6),matChurch);tower.position.set(0,9,d*.42);g.add(tower);const spire=new THREE.Mesh(new THREE.ConeGeometry(3.4,9.5,8),matRoof);spire.position.set(0,22.75,d*.42);g.add(spire);const crossV=new THREE.Mesh(new THREE.BoxGeometry(.3,2.4,.24),matDark);crossV.position.set(0,28.7,d*.42);g.add(crossV);const crossH=new THREE.Mesh(new THREE.BoxGeometry(1.7,.32,.24),matDark);crossH.position.set(0,28.9,d*.42);g.add(crossH);const door=new THREE.Mesh(new THREE.BoxGeometry(2.4,5.2,.2),matDark);door.position.set(0,2.6,d/2+.08);g.add(door);const found=new THREE.Mesh(new THREE.BoxGeometry(w+2.2,6,d+2.2),matStone);found.position.y=-2.6;g.add(found); /* v188 : soubassement enterré — l'église tient sur la pente */for(const sideX of [-w/2-.02,w/2+.02])for(let k=-1;k<=1;k++){const win=new THREE.Mesh(new THREE.BoxGeometry(.16,4.6,2.2),matDark);win.position.set(sideX,h*.45,k*d*.26);g.add(win);}}
 else if(item.kind==='stadium'){ /* v140+v163 : tribunes sur les 4 côtés + terrain de foot coté (avant : simple bol rond sans tribunes ni lignes) */
   let rr=0,sxx=0,szz=0,sxz=0;
   for(const p of pts){const d=Math.hypot(p[0]-x,p[1]-z);if(d>rr)rr=d;const dx=p[0]-x,dz=p[1]-z;sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz;}
@@ -7889,7 +7915,8 @@ function buildRuralDetails(list,targetWorld){
     const d=near.distance;
     if(d<50||d>crossLimit-50||inRoundabout(point[0],point[1]))continue;
     if(crossSpots.some(spot=>Math.abs(spot.d-d)<260))continue;
-    const frame=frameAt(d),x=frame.p[0]+frame.nx*3.8,z=frame.p[2]+frame.nz*3.8;
+    const frame=frameAt(d);let x=frame.p[0]+frame.nx*5.6,z=frame.p[2]+frame.nz*5.6;
+    [x,z]=pushOffRoad(x,z,5.6); /* v212 : un calvaire ne pousse plus sur l'asphalte */
     if(nearBuilding(x,z,7))continue;
     const y=groundAt(x,z);if(!Number.isFinite(y))continue;
     crossSpots.push({d,x,y,z,yaw:Math.atan2(frame.nx,frame.nz)});
@@ -7906,7 +7933,8 @@ function buildRuralDetails(list,targetWorld){
   /* --- bornes kilométriques --- */
   const borneSpots=[],capSpots=[];
   for(let d=1000;d<Math.min(route.len,25000);d+=1000){
-    const frame=frameAt(d),x=frame.p[0]+frame.nx*3.2,z=frame.p[2]+frame.nz*3.2,yaw=Math.atan2(-frame.tz,frame.tx);
+    const frame=frameAt(d);let x=frame.p[0]+frame.nx*5.0,z=frame.p[2]+frame.nz*5.0;const yaw=Math.atan2(-frame.tz,frame.tx);
+    [x,z]=pushOffRoad(x,z,5.0); /* v212 : la borne kilométrique est sur le bas-côté, plus sur la chaussée */
     if(nearBuilding(x,z,5))continue;
     const y=groundAt(x,z);if(!Number.isFinite(y))continue;
     borneSpots.push({x,y,z,yaw});capSpots.push({x,y,z,yaw,lift:.80});
