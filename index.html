@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122f34">
 <meta name="description" content="Home trainer 3D personnalisable avec cycliste articulé, posture danseuse, caméra tactile et décor OpenStreetMap.">
-<title>Vélo 3D v209 — sens de départ respecté, départs préparés et décor simplifié</title>
+<title>Vélo 3D v210 — viaducs ferroviaires avec rails sur le tablier, pentes bornées</title>
 <style>
 :root{--fg:#f0f6f7;--muted:#a9bec3;--card:rgba(14,31,34,.90);--bd:rgba(206,229,229,.18);--ac:#79dfc5;--acfg:#102d29;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
@@ -1335,13 +1335,13 @@ function terrainRouteProfile(grid,trace){
     const u=fx-i,v=fz-j,k=j*nx+i;
     const a=result[k],b=result[k+1],c=result[k+nx],e=result[k+nx+1];
     const ground=u+v<=1?a+(b-a)*u+(c-a)*v:e+(c-e)*(1-u)+(b-e)*(1-v);
-    const cut=ground-y+.29;
+    const cut=ground-y+.42; /* v210 : marge plus franche — la route ne peut plus passer sous un triangle */
     if(cut<=0)return;
     for(const index of [k,k+1,k+nx,k+nx+1])cuts[index]=Math.max(cuts[index],cut);
   };
   for(let k=0;k<n;k++){
     const vx=X[k+1]-X[k],vz=Z[k+1]-Z[k],l=Math.hypot(vx,vz)||1,samples=Math.max(1,Math.ceil(l/4));
-    for(let j=0;j<samples;j++)for(const width of [-3.8,0,3.8]){
+    for(let j=0;j<samples;j++)for(const width of [-6,-3.8,0,3.8,6]){
       const t=j/samples;
       clear(X[k]+vx*t-vz/l*width,Y[k]+(Y[k+1]-Y[k])*t,Z[k]+vz*t+vx/l*width);
     }
@@ -4918,6 +4918,13 @@ function sampleRoute(raw){
   for(let i=0;i<=n;i++){const d=i*step;while(j<filtered.length-2&&L[j+1]<d)j++;const a=filtered[j],b=filtered[j+1],f=(d-L[j])/((L[j+1]-L[j])||1);X.push(a.x+(b.x-a.x)*f);Y.push(a.y+(b.y-a.y)*f);Z.push(a.z+(b.z-a.z)*f)}
   const estimated=filtered.some(p=>p.estimated);
   smoothRouteAltitude(Y,step,estimated?145:34);sm(X,2,true);sm(Z,2,true);
+  /* v210 : borne les pentes à 22 %. Un échantillon d'altitude pris sur un tablier, un remblai ou
+     un pont ferroviaire faisait plonger la route à 38 % — le parcours passait alors sous le décor. */
+  const maxRise=step*.22;
+  for(let pass=0;pass<2;pass++){
+    for(let i=1;i<=n;i++){const d=Y[i]-Y[i-1];Y[i]=Y[i-1]+Math.max(-maxRise,Math.min(maxRise,d));}
+    for(let i=n-1;i>=0;i--){const d=Y[i]-Y[i+1];Y[i]=Y[i+1]+Math.max(-maxRise,Math.min(maxRise,d));}
+  }
   const span=Math.max(1,Math.round(25/step));
   const G=Y.map((_,i)=>{const a=Math.max(0,i-span),b=Math.min(n,i+span);return (Y[b]-Y[a])/((b-a)*step);});
   return {X,Y,Z,G,n,step,len:tot};
@@ -6787,6 +6794,46 @@ function findRouteWaterPolygonSpans(waters){
   }
   return spans.filter(sp=>sp.s1-sp.s0>10);
 }
+/* v210 : plan des viaducs ferroviaires au-dessus de la route suivie.
+   Les deux files parallèles d'une même ligne sont deux ways OSM distincts : un seul tablier est
+   construit par ouvrage (repéré par sa distance sur le parcours). */
+function railViaductPlan(overpasses,trace){
+  const plan=[];
+  if(!trace)return plan;
+  for(const [raw,tags] of overpasses||[]){
+    if(!tags.railway)continue;
+    const pts=osmSampleLine(raw,4);
+    let cross=null;
+    for(let i=1;i<pts.length&&!cross;i++){
+      const a=pts[i-1],b=pts[i],na=nearestOnRoute(a[0],a[1]);if(!na||na.dist2>50*50)continue;
+      for(let j=0;j<trace.n-1;j++){
+        const cx=trace.X[j],cz=trace.Z[j],dx2=trace.X[j+1]-cx,dz2=trace.Z[j+1]-cz;
+        if(Math.abs(cx-a[0])>60||Math.abs(cz-a[1])>60)continue;
+        const ex=b[0]-a[0],ez=b[1]-a[1],den=ex*dz2-ez*dx2;if(Math.abs(den)<1e-6)continue;
+        const t=((cx-a[0])*dz2-(cz-a[1])*dx2)/den,u=((cx-a[0])*ez-(cz-a[1])*ex)/den;
+        if(t>=0&&t<=1&&u>=0&&u<=1){
+          const l=Math.hypot(ex,ez)||1;
+          cross={x:a[0]+ex*t,z:a[1]+ez*t,y:trace.Y[j]+(trace.Y[j+1]-trace.Y[j])*u,s:(j+u)*trace.step,dx:ex/l,dz:ez/l};
+          break;
+        }
+      }
+    }
+    if(!cross)continue;
+    if(plan.some(v=>Math.abs(v.s-cross.s)<30))continue; /* même ouvrage : les deux voies partagent le tablier */
+    plan.push({x:cross.x,z:cross.z,y:cross.y,s:cross.s,dx:cross.dx,dz:cross.dz,lift:6.0,plateau:22,ramp:70});
+  }
+  return plan;
+}
+/* hauteur des rails au-dessus du niveau de la route : plateforme sur le pont, rampes à 8,6 % */
+function railViaductHeight(x,z){
+  let h=0;
+  for(const v of window._railViaducts||[]){
+    const d=Math.hypot(x-v.x,z-v.z);
+    const y=d<=v.plateau?v.lift:d<v.plateau+v.ramp?v.lift*(1-(d-v.plateau)/v.ramp):0;
+    if(y>h)h=y;
+  }
+  return h;
+}
 /* v129 : beaux ponts — tablier, garde-corps avec chapeau, piles ; viaducs OSM au-dessus de la route */
 function buildBridges(spans,overpasses,targetWorld){
   if(!route||!targetWorld)return 0;
@@ -6848,6 +6895,7 @@ function buildBridges(spans,overpasses,targetWorld){
   }
   /* viaducs : routes/voies taguées bridge qui enjambent la route suivie — v131 : ponts plus hauts (4,2 m) et reliés à leur route par des rampes des deux côtés */
   for(const [raw,tags] of overpasses||[]){
+    if(tags.railway)continue; /* v210 : les tabliers ferroviaires sont construits plus bas, avec leurs rails */
     const w=tags.railway?2.3:osmRoadWidth(tags),lift=(tags.railway?8.4:7.2)+Math.max(0,(Number(tags.layer)||1)-1)*1.7; /* v203 : viaducs plus hauts — la route passe nettement dessous */
     const pts=osmSampleLine(raw,5),centres=[];
     /* v157 : on ne garde que les ponts qui croisent réellement la route suivie */
@@ -6898,6 +6946,48 @@ function buildBridges(spans,overpasses,targetWorld){
       if(h>1.6&&i%2===0){const pile=new THREE.Mesh(new THREE.BoxGeometry(.8,h+.6,.8),pillarMat);pile.position.set(c.x,c.y-(h+.6)/2+.1,c.z);pile.castShadow=true;targetWorld.add(pile);}
     }
   }
+  /* v210 : tablier des viaducs ferroviaires, calé sur la hauteur des rails — une seule structure
+     pour les deux files parallèles, avec garde-corps, piles et culées. */
+  if((window._railViaducts||[]).length){
+    const railDeck=[],railEdge=[],railFill=[];
+    for(const v of window._railViaducts){
+      const L=v.plateau+v.ramp,halfW=4.4,line=[];
+      for(let u=-L;u<=L+.001;u+=4){
+        const x=v.x+v.dx*u,z=v.z+v.dz*u,near=nearestOnRoute(x,z);
+        line.push({x,z,u,y:(near&&Number.isFinite(near.y)?near.y:v.y)+railViaductHeight(x,z)});
+      }
+      if(line.length<2)continue;
+      const baseAt=(x,z)=>{const near=nearestOnRoute(x,z);return near&&Number.isFinite(near.y)?near.y:v.y;};
+      for(let i=1;i<line.length;i++){
+        const a=line[i-1],b=line[i],nx=v.dz,nz=-v.dx;
+        quad(railDeck,[a.x+nx*halfW,a.y-.34,a.z+nz*halfW],[a.x-nx*halfW,a.y-.34,a.z-nz*halfW],[b.x-nx*halfW,b.y-.34,b.z-nz*halfW],[b.x+nx*halfW,b.y-.34,b.z+nz*halfW]);
+        for(const sgn of[-1,1]){
+          quad(railEdge,[a.x+nx*halfW*sgn,a.y-.34,a.z+nz*halfW*sgn],[a.x+nx*halfW*sgn,a.y+.95,a.z+nz*halfW*sgn],[b.x+nx*halfW*sgn,b.y+.95,b.z+nz*halfW*sgn],[b.x+nx*halfW*sgn,b.y-.34,b.z+nz*halfW*sgn]);
+        }
+        /* v210 : remblai de voie ferrée de part et d'autre du tablier — le pont ne flotte plus au-dessus du champ */
+        if(Math.min(Math.abs(a.u),Math.abs(b.u))>v.plateau+.5){
+          for(const sgn of[-1,1]){
+            const ax=a.x+nx*halfW*sgn,az=a.z+nz*halfW*sgn,bx=b.x+nx*halfW*sgn,bz=b.z+nz*halfW*sgn;
+            quad(railFill,[ax,a.y-.34,az],[bx,b.y-.34,bz],[bx+nx*4.5*sgn,baseAt(bx,bz)-.6,bz+nz*4.5*sgn],[ax+nx*4.5*sgn,baseAt(ax,az)-.6,az+nz*4.5*sgn]);
+          }
+        }
+        if(i%3===0){
+          const mx=(a.x+b.x)/2,mz=(a.z+b.z)/2,my=(a.y+b.y)/2,near=nearestOnRoute(mx,mz),base=near&&Number.isFinite(near.y)?near.y:v.y,h=my-.34-base;
+          /* v210 : piles sous le tablier seulement, et aucune dans l'emprise de la chaussée */
+          if(h>1.2&&Math.abs((a.u+b.u)/2)<v.plateau+12&&(!near||near.dist2>7*7)){const pile=new THREE.Mesh(new THREE.BoxGeometry(1.1,h+.4,1.1),pillarMat);pile.position.set(mx,my-.34-h/2-.2,mz);pile.castShadow=true;targetWorld.add(pile);}
+        }
+      }
+      for(const end of[line[0],line[line.length-1]]){
+        const abut=new THREE.Mesh(new THREE.BoxGeometry(9.6,2.4,2.6),pillarMat);
+        abut.position.set(end.x,end.y-1.5,end.z);abut.rotation.y=Math.atan2(v.dx,v.dz);abut.castShadow=true;targetWorld.add(abut);
+      }
+      count++;
+    }
+    const mkRail=(arr,mat)=>{if(arr.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();targetWorld.add(new THREE.Mesh(g,mat));}};
+    mkRail(railDeck,new THREE.MeshLambertMaterial({color:0xa9a294,side:THREE.DoubleSide}));
+    mkRail(railEdge,railMat);
+    mkRail(railFill,new THREE.MeshLambertMaterial({color:0x8d8a6e,side:THREE.DoubleSide}));
+  }
   const mk=(arr,mat)=>{if(arr.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.computeVertexNormals();targetWorld.add(new THREE.Mesh(g,mat));}};
   mk(deckV,deckMat);mk(railV,railMat);mk(capV,capMat);mk(guardV,guardMat);
   mk(fasciaV,new THREE.MeshStandardMaterial({color:0xa8a191,roughness:.9,side:THREE.DoubleSide})); /* v202 : joues du tablier */
@@ -6921,7 +7011,8 @@ function findRailwayCrossings(railways){
   const flush=()=>{if(!cluster.length)return;out.push({s:cluster.reduce((a,b)=>a+b.s,0)/cluster.length,pts:cluster[cluster.length-1].pts});cluster=[];};
   for(let i=1;i<raw.length;i++){if(raw[i].s-cluster[cluster.length-1].s<16)cluster.push(raw[i]);else{flush();cluster=[raw[i]];}}
   flush();
-  return out.filter(c=>c.s>30&&c.s<route.len-30);
+  /* v210 : un pont ferroviaire n'est pas un passage à niveau — pas de barrières sous le tablier. */
+  return out.filter(c=>c.s>30&&c.s<route.len-30&&!(window._railViaducts||[]).some(v=>Math.abs(v.s-c.s)<30));
 }
 let _barrierTex=null;
 function barrierTexture(){if(_barrierTex)return _barrierTex;const c=document.createElement('canvas');c.width=128;c.height=16;const g=c.getContext('2d');for(let i=0;i<8;i++){g.fillStyle=i%2?'#d81f26':'#f4f4f4';g.fillRect(i*16,0,16,16);}const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;_barrierTex=t;return _barrierTex;}
@@ -7292,15 +7383,18 @@ function applyOSM(elements,targetWorld,incremental){
   bridgeSpans.sort((a,b)=>a.s0-b.s0);
   const mergedSpans=[];
   for(const sp of bridgeSpans){const last=mergedSpans[mergedSpans.length-1];if(last&&sp.s0<=last.s1+5)last.s1=Math.max(last.s1,sp.s1);else mergedSpans.push({s0:sp.s0,s1:sp.s1});}
+  /* v210 : plan des viaducs ferroviaires (tablier + rails partagent la même hauteur) */
+  const railPlan=railViaductPlan(bridgeOverpasses,route);
+  window._railViaducts=incremental?((window._railViaducts||[]).concat(railPlan)):railPlan;
   /* v156 : rubans abaissés sous les ponts (tirant d'air ~6 m) */
   const ribbon=(line,halfW,off,yFn,parts)=>{
     const strip=[];
     for(let i=0;i<line.length;i++){
       const near=nearestOnRoute(line[i][0],line[i][1]);
       if(!near||near.dist2>220*220){strip.push(null);continue;}
-      const y=yFn(near);
       const pr=line[Math.max(0,i-1)],nx2=line[Math.min(line.length-1,i+1)],dx=nx2[0]-pr[0],dz=nx2[1]-pr[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;
       const cx=line[i][0]+nx*off,cz=line[i][1]+nz*off;
+      const y=yFn(near,cx,cz);
       strip.push([cx+nx*halfW,y,cz+nz*halfW,cx-nx*halfW,y,cz-nx*halfW]);
     }
     for(let i=1;i<strip.length;i++){const a=strip[i-1],b=strip[i];if(!a||!b)continue;parts.push(a[0],a[1],a[2],a[3],a[4],a[5],b[3],b[4],b[5],a[0],a[1],a[2],b[3],b[4],b[5],b[0],b[1],b[2]);}
@@ -7314,17 +7408,17 @@ function applyOSM(elements,targetWorld,incremental){
   const sleepers=[];
   for(const [pts,tags] of railways.slice(0,120)){ /* v131 : ballast + deux rails, en tranchée sous les ponts */
     if(pts.length<2)continue;
-    const line=osmSampleLine(pts,4),yFn=near=>near.y-underSpan(near)-0.08;
-    ribbon(line,2.5,0,near=>yFn(near)-0.06,railBallast); /* v203 : plateforme plus large */
-    ribbon(line,0.055,0.735,near=>yFn(near)+0.10,railLine); /* v203 : écartement réel et rails plus hauts */
-    ribbon(line,0.055,-0.735,near=>yFn(near)+0.10,railLine);
+    const line=osmSampleLine(pts,4),yFn=(near,x,z)=>near.y-underSpan(near)-0.08+railViaductHeight(x,z); /* v210 : les rails montent sur le viaduc */
+    ribbon(line,2.5,0,(near,x,z)=>yFn(near,x,z)-0.06,railBallast); /* v203 : plateforme plus large */
+    ribbon(line,0.055,0.735,(near,x,z)=>yFn(near,x,z)+0.10,railLine); /* v203 : écartement réel et rails plus hauts */
+    ribbon(line,0.055,-0.735,(near,x,z)=>yFn(near,x,z)+0.10,railLine);
     if(sleepers.length<1500)for(let i=1;i<line.length&&sleepers.length<1500;i++){
       const a=line[i-1],b=line[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
       const n=Math.max(1,Math.round(len/1.6));
       for(let k=0;k<n&&sleepers.length<1500;k++){
         const t=(k+.5)/n,x=a[0]+dx*t,z=a[1]+dz*t,nn=nearestOnRoute(x,z);
         if(!nn||nn.dist2>200*200)continue;
-        sleepers.push({x,z,y:nn.y-underSpan(nn)-0.02,yaw:Math.atan2(-dz,dx)+Math.PI/2});
+        sleepers.push({x,z,y:nn.y-underSpan(nn)-0.02+railViaductHeight(x,z),yaw:Math.atan2(-dz,dx)+Math.PI/2});
       }
     }
   }
