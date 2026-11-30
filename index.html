@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#122f34">
 <meta name="description" content="Home trainer 3D personnalisable avec cycliste articulé, posture danseuse, caméra tactile et décor OpenStreetMap.">
-<title>Vélo 3D v212 — décor écarté de la chaussée : églises orientées sur leur empreinte, croix et bornes hors de la route</title>
+<title>Vélo 3D v213 — contrôle __veloAudit du décor au-dessus de la chaussée sur tous les parcours</title>
 <style>
 :root{--fg:#f0f6f7;--muted:#a9bec3;--card:rgba(14,31,34,.90);--bd:rgba(206,229,229,.18);--ac:#79dfc5;--acfg:#102d29;color-scheme:dark;box-sizing:border-box}
 *{box-sizing:border-box}
@@ -4963,7 +4963,7 @@ function sampleRoute(raw){
 }
 function build(raw){
   const next=sampleRoute(raw),{Y}=next;
-  const generation=++osmTok,keepSettlement=!!(window._freeNavigation&&window._freeNavigation.active&&window._freeNavigation.preserveSettlement);resetSceneryData();window._routeBridgeSpans=[];window._bridgeDecks=[];resetMapState(keepSettlement);cameraState.ready=false;
+  const generation=++osmTok,keepSettlement=!!(window._freeNavigation&&window._freeNavigation.active&&window._freeNavigation.preserveSettlement);resetSceneryData();window._routeBridgeSpans=[];window._bridgeDecks=[];window._routeTunnelSpans=[];resetMapState(keepSettlement);cameraState.ready=false;
   route=next;window._rideDir=1;window._uTurn=null;let _gain=0;for(let i=1;i<Y.length;i++)_gain+=Math.max(0,Y[i]-Y[i-1]);window._routeGain=_gain;s=0;v=0;totalDistance=0;running=false;makeWorld();place(true);drawMiniMap(performance.now(),true);
   $('pause').textContent='Pause';
   if(proj){
@@ -5816,11 +5816,12 @@ function createTownSign(entry,targetWorld){
   let sx=entry.x,sz=entry.z;
   const routeX=near?near.x:entry.x,routeZ=near?near.z:entry.z;
   const lateral=(sx-routeX)*fz-(sz-routeZ)*fx;
-  if(Math.abs(lateral)<4.85){
-    /* Keep the readable board outside the 3.2 m road half-width, preserving its mapped side. */
+  if(Math.abs(lateral)<5.7){
+    /* v213 : le panneau mesure 2,65 m de large — à 4,85 m son bord mordait encore sur l'asphalte.
+       On le recule à 5,7 m en gardant le côté cartographié. */
     const side=lateral<-.8?-1:1;
-    sx=routeX+fz*4.85*side;
-    sz=routeZ-fx*4.85*side;
+    sx=routeX+fz*5.7*side;
+    sz=routeZ-fx*5.7*side;
   }
   root.position.set(sx,(entry.y!=null?entry.y:(near&&near.y)||0)-.35,sz);
   root.userData={distance:entry.distance,name:entry.name,source:entry.source,localRouteAxis:'+Z',faceToward:'-Z'};
@@ -6732,7 +6733,8 @@ if(pts.length>1){
     footLen=maxA-minA;footWide=maxB-minB;}
   for(const p of pts){const n2=nearestOnRoute(p[0],p[1],90);if(n2){const dd=Math.sqrt(n2.dist2);if(dd<footNear)footNear=dd;}}
 }
-if(item.kind==='church'&&Number.isFinite(footNear)&&footNear<5.6){const n2=nearestOnRoute(x,z,120);if(n2){const shift=Math.min(9,5.6-footNear);let ox=x-n2.x,oz=z-n2.z,ol=Math.hypot(ox,oz);if(ol<.5){ox=-n2.tz;oz=n2.tx;ol=Math.hypot(ox,oz)||1;}x+=ox/ol*shift;z+=oz/ol*shift;}}
+if(!Number.isFinite(footNear)&&near)footNear=Math.sqrt(near.dist2); /* v213 : monuments ponctuels (tour, statue, mât) : on part de leur point */
+if(Number.isFinite(footNear)&&footNear<5.6){const n2=nearestOnRoute(x,z,120);if(n2){const shift=Math.min(9,5.6-footNear);let ox=x-n2.x,oz=z-n2.z,ol=Math.hypot(ox,oz);if(ol<.5){ox=-n2.tz;oz=n2.tx;ol=Math.hypot(ox,oz)||1;}x+=ox/ol*shift;z+=oz/ol*shift;}}
 const _ground=terrainSample(window._terrain,x,z); /* v188 : les monuments suivent le relief du lieu */
 g.position.set(x,Number.isFinite(_ground)?_ground-.05:near.y-.03,z);g.rotation.y=item.kind==='church'?landmarkYaw:0;
 const seed=Math.abs(osmNoise(x*2.3,z*3.1));if(item.kind==='church'){const w=Math.max(6,Math.min(19,footWide>.5?footWide*.94:14+seed*6)),d=Math.max(9,Math.min(33,footLen>.5?footLen*.94:24+seed*10)),h=13+seed*5,roofH=7+seed*2; /* v200 : églises nettement plus grandes — vraie nef de village, clocher haut */const nave=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),matChurch);nave.position.y=h/2;g.add(nave);const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.74,roofH,4),matRoof);roof.rotation.y=Math.PI/4;roof.position.set(0,h+roofH/2-.3,d*.02);g.add(roof);const tower=new THREE.Mesh(new THREE.BoxGeometry(4.6,18,4.6),matChurch);tower.position.set(0,9,d*.42);g.add(tower);const spire=new THREE.Mesh(new THREE.ConeGeometry(3.4,9.5,8),matRoof);spire.position.set(0,22.75,d*.42);g.add(spire);const crossV=new THREE.Mesh(new THREE.BoxGeometry(.3,2.4,.24),matDark);crossV.position.set(0,28.7,d*.42);g.add(crossV);const crossH=new THREE.Mesh(new THREE.BoxGeometry(1.7,.32,.24),matDark);crossH.position.set(0,28.9,d*.42);g.add(crossH);const door=new THREE.Mesh(new THREE.BoxGeometry(2.4,5.2,.2),matDark);door.position.set(0,2.6,d/2+.08);g.add(door);const found=new THREE.Mesh(new THREE.BoxGeometry(w+2.2,6,d+2.2),matStone);found.position.y=-2.6;g.add(found); /* v188 : soubassement enterré — l'église tient sur la pente */for(const sideX of [-w/2-.02,w/2+.02])for(let k=-1;k<=1;k++){const win=new THREE.Mesh(new THREE.BoxGeometry(.16,4.6,2.2),matDark);win.position.set(sideX,h*.45,k*d*.26);g.add(win);}}
@@ -6806,7 +6808,30 @@ else if(item.kind==='stadium'){ /* v140+v163 : tribunes sur les 4 côtés + terr
   const colH=3.2*tall,col=new THREE.Mesh(new THREE.CylinderGeometry(.34,.6,colH,10),matStone);col.position.y=.55+colH/2;g.add(col);
   const obelisk=new THREE.Mesh(new THREE.ConeGeometry(.46,1.4*tall,4),matStone);obelisk.position.y=.55+colH+.7*tall;obelisk.rotation.y=Math.PI/4;g.add(obelisk);
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),matRoof);cap.position.y=.55+colH+1.4*tall+.18;g.add(cap);
-}g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});targetWorld.add(g);count++;}return count;}
+}g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});nudgeGroupOffRoad(g,5.2);targetWorld.add(g);count++;}return count;}
+/* v213 : un monument ne doit jamais surplomber la chaussée. On mesure l'emprise réellement construite
+   (et pas seulement l'empreinte OSM, qui ne couvre pas toujours le clocher ou la coupole) et on
+   écarte le groupe juste ce qu'il faut, comme pour les maisons. */
+function nudgeGroupOffRoad(group,clear){
+  if(!route||!group)return;
+  group.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(group);
+  if(!Number.isFinite(box.min.x))return;
+  let worst=Infinity,wx=0,wz=0;
+  for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){
+    const x=box.min.x+(box.max.x-box.min.x)*i/4,z=box.min.z+(box.max.z-box.min.z)*j/4;
+    const n=nearestOnRoute(x,z,clear+40);
+    if(!n)continue;
+    const d=Math.sqrt(n.dist2);
+    if(d<worst){worst=d;wx=x-n.x;wz=z-n.z;}
+  }
+  if(!(worst<clear))return;
+  let l=Math.hypot(wx,wz);
+  if(l<.5){const n=nearestOnRoute((box.min.x+box.max.x)*.5,(box.min.z+box.max.z)*.5,clear+40);if(!n)return;wx=-n.tz;wz=n.tx;l=1;}
+  const shift=Math.min(14,clear-worst);
+  group.position.x+=wx/l*shift;group.position.z+=wz/l*shift;
+  group.updateMatrixWorld(true);
+}
 
 function osmWaterwayWidth(tags){const w=osmMetres(tags.width,NaN,2,30);if(isFinite(w))return Math.min(16,Math.max(1.2,w));const t=String((tags||{}).waterway||'').toLowerCase();if(t==='river')return 7;if(t==='canal')return 5.5;if(t==='stream')return 3.2;return 1.6;}
 /* v129 : détecte où la route croise un cours d'eau -> portées de pont à ces endroits */
@@ -7095,9 +7120,64 @@ function buildBridges(spans,overpasses,targetWorld){
   return count;
 }
 
+/* v213 : contrôle du décor et des ouvrages qui surplombent réellement la chaussée. Chaque sommet
+   de maillage situé au-dessus de l'axe (bande de 3,6 m = demi-largeur de l'asphalte) est relevé avec
+   sa hauteur : sous 4,2 m c'est un obstacle dans lequel on roule, au-dessus c'est un pont, une voûte
+   ou un décor suspendu. Les voûtes de tunnel du parcours sont marquées à part. */
+function auditRoadOverhead(){
+  const out={objects:0,low:0,buckets:[],tunnels:(window._routeTunnelSpans||[]).length,tested:0};
+  if(!route||!world)return out;
+  const terrain=window._terrain,amb=window._ambiance;
+  const routeRoad=world.userData&&world.userData.routeRoad,base=world.userData&&world.userData.base;
+  const spans=window._routeTunnelSpans||[];
+  const inTunnel=s=>spans.some(sp=>s>=sp.s0-1&&s<=sp.s1+1);
+  const under=(o,root)=>{for(let p=o;p;p=p.parent)if(p===root)return true;return false;};
+  const named=(o,name)=>{for(let p=o;p;p=p.parent)if(p.name===name)return true;return false;};
+  const map=new Map();
+  const note=(x,y,z,colour,geo)=>{out.tested++;
+    const n=nearestOnRoute(x,z,9);
+    if(!n||n.dist2>3.6*3.6)return;
+    const clear=y-n.y;
+    if(clear<=1.4)return;
+    const s=n.distance,kind=clear<4.2?'obstacle':'ouvrage',key=Math.round(s/50)*50+'|'+colour+'|'+kind;
+    const e=map.get(key);
+    if(e){e.clear=Math.min(e.clear,+clear.toFixed(1));e.top=Math.max(e.top,+clear.toFixed(1));e.count++;}
+    else map.set(key,{s:Math.round(s),clear:+clear.toFixed(1),top:+clear.toFixed(1),d:+Math.sqrt(n.dist2).toFixed(1),kind,colour,geo,tunnel:inTunnel(s)?1:0,count:1});
+  };
+  const V=new THREE.Vector3(),M=new THREE.Matrix4(),box=new THREE.Box3();
+  world.traverse(o=>{
+    if(!o.isMesh||!o.geometry)return;
+    if(o===terrain||o===routeRoad||o===base||(terrain&&under(o,terrain)))return;
+    if(amb&&under(o,amb))return; /* voitures, oiseaux, drapeaux, trottoirs, lampadaires : objets animés ou à plat */
+    if(named(o,'passage-a-niveau'))return; /* barrières de passage à niveau : elles barrent la route exprès */
+    const colour=o.material&&o.material.color?o.material.color.getHexString():'—';
+    o.updateWorldMatrix(true,false);
+    if(o.isInstancedMesh){
+      o.geometry.computeBoundingBox();
+      const bb=o.geometry.boundingBox,step=Math.max(1,Math.floor(o.count/400));
+      for(let k=0;k<o.count;k+=step){
+        o.getMatrixAt(k,M);M.premultiply(o.matrixWorld);
+        box.copy(bb).applyMatrix4(M);
+        note((box.min.x+box.max.x)*.5,box.max.y,(box.min.z+box.max.z)*.5,colour,'instancié');
+      }
+      return;
+    }
+    const pos=o.geometry.attributes&&o.geometry.attributes.position;
+    if(!pos||!pos.count||pos.count>120000)return;
+    const stride=Math.max(1,Math.floor(pos.count/1500));
+    for(let i=0;i<pos.count;i+=stride){
+      V.set(pos.getX(i),pos.getY(i),pos.getZ(i)).applyMatrix4(o.matrixWorld);
+      note(V.x,V.y,V.z,colour,o.geometry.type);
+    }
+  });
+  out.buckets=[...map.values()].sort((a,b)=>a.clear-b.clear);
+  out.objects=out.buckets.length;
+  out.low=out.buckets.filter(b=>b.kind==='obstacle'&&!b.tunnel).length;
+  return out;
+}
 /* v211 : contrôle de dégagement du parcours chargé. Repère le relief qui passe au-dessus de la
-   chaussée, les tabliers trop bas et les pentes anormalement raides. À lancer depuis la console
-   après le chargement du décor : __veloAudit(). */
+   chaussée, les tabliers trop bas, les pentes anormalement raides et (v213) le décor qui surplombe
+   la route. À lancer depuis la console après le chargement du décor : __veloAudit(). */
 function auditRouteClearance(){
   const out={length:route?route.len:0,step:0,samples:0,terrain:[],decks:[],steep:[],maxGrade:0,ok:true};
   if(!route)return out;
@@ -7119,8 +7199,10 @@ function auditRouteClearance(){
     const near=nearestOnRoute(d.x,d.z,90);
     if(near&&d.y-0.34<near.y+5.2)out.decks.push({s:Math.round(near.distance),clear:+(d.y-0.34-near.y).toFixed(2)});
   }
-  out.ok=!out.terrain.length&&!out.decks.length;
-  if(!out.ok)console.warn('[dégagement] '+out.terrain.length+' point(s) de relief au-dessus de la chaussée, '+out.decks.length+' tablier(s) sous 5,2 m',out);
+  out.over=auditRoadOverhead();
+  out.ok=!out.terrain.length&&!out.decks.length&&!out.over.low;
+  if(!out.ok)console.warn('[dégagement] '+out.terrain.length+' point(s) de relief au-dessus de la chaussée, '+out.decks.length+' tablier(s) sous 5,2 m, '+out.over.low+' obstacle(s) de décor au-dessus de la chaussée',out);
+  else if(out.over.objects)console.info('[dégagement] chaussée libre : '+out.over.objects+' ouvrage(s)/décor(s) au-dessus, aucun sous 4,2 m',out.over.buckets.slice(0,8));
   return out;
 }
 if(typeof window!=='undefined')window.__veloAudit=auditRouteClearance;
@@ -7154,7 +7236,7 @@ function buildLevelCrossings(crossings,targetWorld){
   let count=0;
   for(const c of crossings||[]){
     const p=at(c.s),a=at(Math.max(0,c.s-2)),b=at(Math.min(route.len,c.s+2)),dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;
-    const grp=new THREE.Group();grp.position.set(p[0],p[1],p[2]);grp.rotation.y=Math.atan2(nx,nz); /* X local = à travers la route */
+    const grp=new THREE.Group();grp.name='passage-a-niveau';grp.position.set(p[0],p[1],p[2]);grp.rotation.y=Math.atan2(nx,nz); /* X local = à travers la route · v213 : nommé pour que l'audit ne le compte pas comme un obstacle */
     const arms=[],lights=[];
     for(const side of[-1,1]){
       const post=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.6,8),postMat);post.position.set(side*4.6,1.3,0);grp.add(post);
@@ -7224,6 +7306,7 @@ function buildTunnels(tunnelWays,targetWorld){
     flush();
   }
   if(!spans.length)return 0;
+  window._routeTunnelSpans=spans; /* v213 : l'audit sait où la route est réellement sous une voûte */
   const mat=new THREE.MeshLambertMaterial({color:0x1e1e22,side:THREE.DoubleSide});
   const portalMat=new THREE.MeshStandardMaterial({color:0x918a7c,roughness:.92,side:THREE.DoubleSide});
   const collarMat=new THREE.MeshStandardMaterial({color:0x9e9686,roughness:.95,side:THREE.DoubleSide});
